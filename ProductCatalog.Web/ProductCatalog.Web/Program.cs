@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -40,6 +42,33 @@ builder.Services
         options.SlidingExpiration = true;
         options.Cookie.HttpOnly = true;
         options.Cookie.Name = "ProductCatalog.Auth";
+
+        // On every request, check that the user still exists, is still active and still has the same role.
+        // So when an Admin deactivates, deletes or re-roles a user, that user is signed out immediately
+        // instead of keeping the old cookie for hours. (Costs one small query per request.)
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            var idText = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var roleClaim = context.Principal?.FindFirst(ClaimTypes.Role)?.Value;
+
+            var valid = false;
+            if (int.TryParse(idText, out var userId))
+            {
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var user = await db.AppUsers.AsNoTracking()
+                    .Where(u => u.UserId == userId)
+                    .Select(u => new { u.IsActive, RoleName = u.Role.RoleName })
+                    .FirstOrDefaultAsync();
+
+                valid = user != null && user.IsActive && user.RoleName == roleClaim;
+            }
+
+            if (!valid)
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            }
+        };
     });
 
 builder.Services.AddAuthorization();

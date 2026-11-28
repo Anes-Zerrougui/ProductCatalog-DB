@@ -1,0 +1,122 @@
+@model AuditLogIndexViewModel
+@{
+    ViewData["Title"] = "Audit Log";
+
+    var firstItem = Model.TotalCount == 0 ? 0 : (Model.Page - 1) * Model.PageSize + 1;
+    var lastItem = Math.Min(Model.Page * Model.PageSize, Model.TotalCount);
+}
+
+<h1 class="h3 mb-1">Audit Log</h1>
+<p class="text-muted">
+    Every price or stock change of a product, written automatically by the database trigger
+    <code>trg_product_audit</code>. "System" means the change was made directly in the database.
+</p>
+
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+    <div class="col-md-3">
+        <input asp-for="Search" class="form-control" placeholder="Product name or SKU" />
+    </div>
+    <div class="col-md-2">
+        <select asp-for="UserId" asp-items="Model.Users" class="form-select">
+            <option value="">All users</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select asp-for="Kind" class="form-select">
+            <option value="">All changes</option>
+            <option value="price">Price changes</option>
+            <option value="stock">Stock changes</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <input asp-for="DateFrom" type="date" class="form-control" title="From date" />
+    </div>
+    <div class="col-md-2">
+        <input asp-for="DateTo" type="date" class="form-control" title="To date" />
+    </div>
+    <div class="col-md-1 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary">Go</button>
+    </div>
+    <div class="col-12">
+        <a asp-action="Index" class="small">Clear filters</a>
+    </div>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="alert alert-info">No changes found.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>When</th>
+                    <th>Product</th>
+                    <th>Changed by</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Items)
+                {
+                    int? delta = r.NewStock.HasValue && r.OldStock.HasValue ? r.NewStock.Value - r.OldStock.Value : null;
+
+                    <tr>
+                        <td class="text-nowrap">@r.ChangedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>
+                            <a asp-controller="Products" asp-action="Details" asp-route-id="@r.ProductId" class="text-decoration-none">@r.ProductName</a>
+                            <code class="ms-1">@r.Sku</code>
+                        </td>
+                        <td>@(r.ChangedBy ?? "System")</td>
+                        <td>
+                            @if (r.OldPrice != r.NewPrice)
+                            {
+                                <span>@(r.OldPrice?.ToString("N2")) → @(r.NewPrice?.ToString("N2"))</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
+                        <td>
+                            @if (r.OldStock != r.NewStock)
+                            {
+                                <span>@(r.OldStock) → @(r.NewStock)</span>
+                                @if (delta.HasValue)
+                                {
+                                    <span class="badge @(delta.Value > 0 ? "bg-success" : "bg-danger") ms-1">@(delta.Value > 0 ? "+" : "")@delta.Value</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center">
+        <span class="text-muted">Showing @firstItem–@lastItem of @Model.TotalCount</span>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav aria-label="Pages">
+                <ul class="pagination mb-0">
+                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-search="@Model.Search" asp-route-userId="@Model.UserId" asp-route-kind="@Model.Kind" asp-route-dateFrom="@(Model.DateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(Model.DateTo?.ToString("yyyy-MM-dd"))" asp-route-page="@(Model.Page - 1)">Previous</a>
+                    </li>
+                    <li class="page-item disabled"><span class="page-link">Page @Model.Page of @Model.TotalPages</span></li>
+                    <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-search="@Model.Search" asp-route-userId="@Model.UserId" asp-route-kind="@Model.Kind" asp-route-dateFrom="@(Model.DateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(Model.DateTo?.ToString("yyyy-MM-dd"))" asp-route-page="@(Model.Page + 1)">Next</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+}

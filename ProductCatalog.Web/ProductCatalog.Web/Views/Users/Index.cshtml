@@ -1,0 +1,91 @@
+@model UserIndexViewModel
+@{
+    ViewData["Title"] = "Users";
+    var currentId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    string RoleBadge(string role) => role switch
+    {
+        "Admin" => "bg-danger",
+        "Editor" => "bg-primary",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Users</h1>
+    <a asp-action="Create" class="btn btn-primary">+ New user</a>
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+    <div class="col-md-5">
+        <input asp-for="Search" class="form-control" placeholder="Search username, full name or email" />
+    </div>
+    <div class="col-md-3">
+        <select asp-for="RoleId" asp-items="Model.Roles" class="form-select">
+            <option value="">All roles</option>
+        </select>
+    </div>
+    <div class="col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary">Search</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+    </div>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="alert alert-info">No users found.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Username</th>
+                    <th>Full name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model.Items)
+                {
+                    var isMe = currentId == u.UserId.ToString();
+                    <tr>
+                        <td class="fw-semibold">
+                            @u.Username
+                            @if (isMe)
+                            {
+                                <span class="badge bg-info text-dark ms-1">you</span>
+                            }
+                        </td>
+                        <td>@u.FullName</td>
+                        <td>@u.Email</td>
+                        <td><span class="badge @RoleBadge(u.RoleName)">@u.RoleName</span></td>
+                        <td>
+                            @if (u.IsActive)
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-dark">Inactive</span>
+                            }
+                        </td>
+                        <td>@u.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@u.UserId" class="btn btn-sm btn-outline-primary">Edit</a>
+                            @if (!isMe)
+                            {
+                                <a asp-action="Delete" asp-route-id="@u.UserId" class="btn btn-sm btn-outline-danger">Delete</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

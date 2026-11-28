@@ -1,0 +1,53 @@
+@model UserFormViewModel
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="Username" class="form-label"></label>
+        <input asp-for="Username" class="form-control" maxlength="50" autocomplete="off" autofocus />
+        <span asp-validation-for="Username" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="FullName" class="form-label"></label>
+        <input asp-for="FullName" class="form-control" maxlength="100" />
+        <span asp-validation-for="FullName" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" maxlength="100" autocomplete="off" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="RoleId" class="form-label"></label>
+        <select asp-for="RoleId" asp-items="Model.Roles" class="form-select">
+            <option value="">-- Select a role --</option>
+        </select>
+        <span asp-validation-for="RoleId" class="text-danger"></span>
+        @if (Model.IsCurrentUser)
+        {
+            <div class="form-text">If you change your own role, you will be signed out.</div>
+        }
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="Password" class="form-label">@(Model.IsEdit ? "New password (leave empty to keep the current one)" : "Password")</label>
+        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+        <div class="form-text">At least 8 characters, with a letter and a digit.</div>
+        <span asp-validation-for="Password" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="ConfirmPassword" class="form-label"></label>
+        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="form-check mb-3">
+    <input asp-for="IsActive" class="form-check-input" />
+    <label asp-for="IsActive" class="form-check-label"></label>
+    <div class="form-text">An inactive user cannot sign in.</div>
+</div>
