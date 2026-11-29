@@ -2,7 +2,8 @@
 @{
     ViewData["Title"] = Model.ProductName;
     var canEdit = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Editor);
-    var main = Model.Images.FirstOrDefault(i => i.IsPrimary) ?? Model.Images.FirstOrDefault();
+    // which image is shown big when the page opens: the main image, or the first one
+    var mainIndex = Math.Max(0, Model.Images.FindIndex(i => i.IsPrimary));
 
     var statusPill = Model.Status switch
     {
@@ -48,22 +49,42 @@
     <div class="panel">
         <div class="panel-header"><h2 class="panel-title">Images</h2></div>
         <div class="panel-body">
-            @if (main == null)
+            @if (Model.Images.Count == 0)
             {
                 <div class="gallery-empty">@Icons.Image<span>No images yet</span></div>
             }
             else
             {
-                <img class="gallery-main" src="@main.Url" alt="@Model.ProductName" />
-                @if (Model.Images.Count > 1)
-                {
-                    <div class="gallery-thumbs">
-                        @foreach (var img in Model.Images)
+                @* Pure HTML + CSS: clicking a small picture (a label) selects a hidden radio button,
+                   and the stylesheet shows the big picture that belongs to the selected radio button. *@
+                <div class="gallery">
+                    @for (var i = 0; i < Model.Images.Count; i++)
+                    {
+                        <input class="gallery-radio" type="radio" name="gallery" id="g-@i" checked="@(i == mainIndex)" aria-label="Show image @(i + 1)" />
+                    }
+
+                    <div class="gallery-stage">
+                        @for (var i = 0; i < Model.Images.Count; i++)
                         {
-                            <img src="@img.Url" alt="" class="@(img.Url == main.Url ? "is-main" : "")" loading="lazy" />
+                            <a class="gs gs-@i" href="@Model.Images[i].Url" target="_blank" rel="noopener" title="Open this image in a new tab">
+                                <img class="gallery-main" src="@Model.Images[i].Url" alt="@Model.ProductName – image @(i + 1)" loading="lazy" />
+                            </a>
                         }
                     </div>
-                }
+
+                    @if (Model.Images.Count > 1)
+                    {
+                        <div class="gallery-thumbs">
+                            @for (var i = 0; i < Model.Images.Count; i++)
+                            {
+                                <label class="gallery-thumb" for="g-@i" title="Show image @(i + 1)">
+                                    <img src="@Model.Images[i].Url" alt="Image @(i + 1)" loading="lazy" />
+                                </label>
+                            }
+                        </div>
+                        <p class="field-hint mb-0">Click a small picture to see it bigger. Click the big picture to open it in a new tab.</p>
+                    }
+                </div>
             }
         </div>
     </div>

@@ -274,10 +274,57 @@ code.sku { background: #f3f4f8; color: #3b4252; padding: .1rem .4rem; border-rad
 /* ----------------------------------------------------------- details page */
 .detail-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.5rem; }
 @media (max-width: 991.98px) { .detail-grid { grid-template-columns: 1fr; } }
-.gallery-main { width: 100%; max-height: 320px; object-fit: contain; border-radius: 12px; border: 1px solid var(--border); background: #f6f7fa; }
-.gallery-thumbs { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
-.gallery-thumbs img { width: 78px; height: 58px; object-fit: cover; border-radius: 8px; border: 2px solid transparent; background: #f6f7fa; }
-.gallery-thumbs img.is-main { border-color: var(--accent); }
+/* image gallery on the product page (no JavaScript: radio buttons + labels) */
+.gallery { position: relative; }
+.gallery-radio { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.gallery-stage .gs { display: none; }
+.gallery > #g-0:checked ~ .gallery-stage .gs-0,
+.gallery > #g-1:checked ~ .gallery-stage .gs-1,
+.gallery > #g-2:checked ~ .gallery-stage .gs-2,
+.gallery > #g-3:checked ~ .gallery-stage .gs-3,
+.gallery > #g-4:checked ~ .gallery-stage .gs-4,
+.gallery > #g-5:checked ~ .gallery-stage .gs-5,
+.gallery > #g-6:checked ~ .gallery-stage .gs-6,
+.gallery > #g-7:checked ~ .gallery-stage .gs-7,
+.gallery > #g-8:checked ~ .gallery-stage .gs-8,
+.gallery > #g-9:checked ~ .gallery-stage .gs-9,
+.gallery > #g-10:checked ~ .gallery-stage .gs-10,
+.gallery > #g-11:checked ~ .gallery-stage .gs-11,
+.gallery > #g-12:checked ~ .gallery-stage .gs-12,
+.gallery > #g-13:checked ~ .gallery-stage .gs-13,
+.gallery > #g-14:checked ~ .gallery-stage .gs-14,
+.gallery > #g-15:checked ~ .gallery-stage .gs-15,
+.gallery > #g-16:checked ~ .gallery-stage .gs-16,
+.gallery > #g-17:checked ~ .gallery-stage .gs-17,
+.gallery > #g-18:checked ~ .gallery-stage .gs-18,
+.gallery > #g-19:checked ~ .gallery-stage .gs-19 { display: block; }
+.gallery-main { width: 100%; max-height: 360px; object-fit: contain; border-radius: 12px; border: 1px solid var(--border); background: #f6f7fa; display: block; }
+.gallery-stage .gs { cursor: zoom-in; }
+.gallery-thumbs { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+.gallery-thumb { cursor: pointer; margin: 0; }
+.gallery-thumb img { width: 78px; height: 58px; object-fit: cover; border-radius: 8px; border: 2px solid transparent; background: #f6f7fa; display: block; opacity: .75; transition: opacity .15s, border-color .15s; }
+.gallery-thumb:hover img { opacity: 1; border-color: #c9d6f8; }
+.gallery > #g-0:checked ~ .gallery-thumbs label[for="g-0"] img,
+.gallery > #g-1:checked ~ .gallery-thumbs label[for="g-1"] img,
+.gallery > #g-2:checked ~ .gallery-thumbs label[for="g-2"] img,
+.gallery > #g-3:checked ~ .gallery-thumbs label[for="g-3"] img,
+.gallery > #g-4:checked ~ .gallery-thumbs label[for="g-4"] img,
+.gallery > #g-5:checked ~ .gallery-thumbs label[for="g-5"] img,
+.gallery > #g-6:checked ~ .gallery-thumbs label[for="g-6"] img,
+.gallery > #g-7:checked ~ .gallery-thumbs label[for="g-7"] img,
+.gallery > #g-8:checked ~ .gallery-thumbs label[for="g-8"] img,
+.gallery > #g-9:checked ~ .gallery-thumbs label[for="g-9"] img,
+.gallery > #g-10:checked ~ .gallery-thumbs label[for="g-10"] img,
+.gallery > #g-11:checked ~ .gallery-thumbs label[for="g-11"] img,
+.gallery > #g-12:checked ~ .gallery-thumbs label[for="g-12"] img,
+.gallery > #g-13:checked ~ .gallery-thumbs label[for="g-13"] img,
+.gallery > #g-14:checked ~ .gallery-thumbs label[for="g-14"] img,
+.gallery > #g-15:checked ~ .gallery-thumbs label[for="g-15"] img,
+.gallery > #g-16:checked ~ .gallery-thumbs label[for="g-16"] img,
+.gallery > #g-17:checked ~ .gallery-thumbs label[for="g-17"] img,
+.gallery > #g-18:checked ~ .gallery-thumbs label[for="g-18"] img,
+.gallery > #g-19:checked ~ .gallery-thumbs label[for="g-19"] img { border-color: var(--accent); opacity: 1; }
+.gallery-radio:focus-visible ~ .gallery-thumbs { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
 .gallery-empty { height: 220px; border: 1px dashed #cfd5e2; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #9aa1b2; gap: .4rem; }
 
 .kv { display: grid; grid-template-columns: 150px minmax(0, 1fr); row-gap: .85rem; margin: 0; }
