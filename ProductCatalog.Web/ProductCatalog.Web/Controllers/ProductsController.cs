@@ -112,6 +112,8 @@ public class ProductsController : Controller
         var tagNames = await LoadTagNamesAsync();
         model.Tags = tagNames.Select(n => new SelectListItem(n, n)).ToList();
 
+        model.Stats = await BuildStatsAsync();
+
         return View(model);
     }
 
@@ -420,29 +422,7 @@ public class ProductsController : Controller
     }
 
     // ---------- DELETE (soft delete) ----------
-    [HttpGet]
-    [Authorize(Roles = AppRoles.AdminOrEditor)]
-    public async Task<IActionResult> Delete(int id)
-    {
-        var model = await _db.Products.AsNoTracking()
-            .Where(p => p.ProductId == id && !p.IsDeleted)
-            .Select(p => new ProductDeleteViewModel
-            {
-                ProductId = p.ProductId,
-                ProductName = p.ProductName,
-                Sku = p.Sku,
-                GroupName = p.Group.GroupName
-            })
-            .FirstOrDefaultAsync();
-
-        if (model == null)
-        {
-            return NotFound();
-        }
-
-        return View(model);
-    }
-
+    // The confirmation is a pop-up window on the list and details pages, so there is no separate GET page.
     [HttpPost, ActionName("Delete")]
     [Authorize(Roles = AppRoles.AdminOrEditor)]
     public async Task<IActionResult> DeleteConfirmed(int id)
@@ -465,6 +445,29 @@ public class ProductsController : Controller
     // =====================================================================
     // helpers
     // =====================================================================
+
+    // ---- statistics row shown above the product list ----
+    private async Task<List<StatCardViewModel>> BuildStatsAsync()
+    {
+        var products = _db.Products.AsNoTracking().Where(p => !p.IsDeleted);
+        var since = DateTime.UtcNow.AddDays(-30);
+
+        var total = await products.CountAsync();
+        var active = await products.CountAsync(p => p.Status == ProductStatus.Active);
+        var newLast30Days = await products.CountAsync(p => p.CreatedAt >= since);
+        var lowStock = await products.CountAsync(p => p.StockQuantity > 0 && p.StockQuantity <= 5);
+        var outOfStock = await products.CountAsync(p => p.StockQuantity == 0);
+        var activePercent = total == 0 ? 0 : (int)Math.Round(active * 100.0 / total);
+
+        return new List<StatCardViewModel>
+        {
+            new("Total products", total.ToString("N0"), "package",
+                newLast30Days > 0 ? $"+{newLast30Days} in 30 days" : null, "up"),
+            new("Active products", active.ToString("N0"), "check", $"{activePercent}%", "neutral"),
+            new("Low stock", lowStock.ToString("N0"), "layers", "5 or less", lowStock > 0 ? "warn" : "neutral"),
+            new("Out of stock", outOfStock.ToString("N0"), "alert", outOfStock > 0 ? "restock" : null, "down")
+        };
+    }
 
     // ---- validation ----
     private async Task ValidateCommonAsync(ProductFormViewModel model, string sku, int? excludeId)

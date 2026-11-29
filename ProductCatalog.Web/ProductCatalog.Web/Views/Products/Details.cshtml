@@ -2,157 +2,210 @@
 @{
     ViewData["Title"] = Model.ProductName;
     var canEdit = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Editor);
-    var badge = Model.Status switch
+    var main = Model.Images.FirstOrDefault(i => i.IsPrimary) ?? Model.Images.FirstOrDefault();
+
+    var statusPill = Model.Status switch
     {
-        "Active" => "bg-success",
-        "Inactive" => "bg-dark",
-        _ => "bg-secondary"
+        "Active" => "pill-success",
+        "Inactive" => "pill-dark",
+        _ => "pill-neutral"
+    };
+
+    var deleteModal = new DeleteModalViewModel
+    {
+        ModalId = "delete-product-" + Model.ProductId,
+        Title = "Delete product?",
+        ItemName = Model.ProductName,
+        WarningText = "This product will disappear from all lists and searches. Its price and stock {0}.",
+        Highlight = "history is kept",
+        ConfirmLabel = "Delete product",
+        Controller = "Products",
+        RouteId = Model.ProductId
     };
 }
 
-<div class="d-flex justify-content-between align-items-start mb-3">
+<a asp-action="Index" class="back-link">@Icons.ArrowLeft Products</a>
+
+<div class="page-header">
     <div>
-        <h1 class="h3 mb-1">@Model.ProductName</h1>
-        <span class="text-muted">SKU: <code>@Model.Sku</code></span>
-        <span class="badge @badge ms-2">@Model.Status</span>
+        <h1 class="page-title">@Model.ProductName</h1>
+        <p class="page-subtitle">
+            SKU <code class="sku">@Model.Sku</code>
+            <span class="pill @statusPill ms-2">@Model.Status</span>
+        </p>
     </div>
-    <div class="text-nowrap">
-        <a asp-action="Index" class="btn btn-outline-secondary">Back to list</a>
-        @if (canEdit)
-        {
-            <a asp-action="Edit" asp-route-id="@Model.ProductId" class="btn btn-outline-primary">Edit</a>
-            <a asp-action="AdjustStock" asp-route-id="@Model.ProductId" class="btn btn-outline-success">Adjust stock</a>
-            <a asp-action="Delete" asp-route-id="@Model.ProductId" class="btn btn-outline-danger">Delete</a>
-        }
-    </div>
+    @if (canEdit)
+    {
+        <div class="page-actions">
+            <a asp-action="AdjustStock" asp-route-id="@Model.ProductId" class="btn btn-outline-primary">@Icons.Layers Adjust stock</a>
+            <a asp-action="Edit" asp-route-id="@Model.ProductId" class="btn btn-primary">@Icons.Edit Edit</a>
+            <button type="button" class="btn btn-outline-secondary text-danger" data-bs-toggle="modal" data-bs-target="#delete-product-@Model.ProductId">@Icons.Trash Delete</button>
+        </div>
+    }
 </div>
 
-@if (Model.Images.Count > 0)
-{
-    var primary = Model.Images.FirstOrDefault(i => i.IsPrimary) ?? Model.Images[0];
-    <div class="mb-4">
-        <img src="@primary.Url" alt="@Model.ProductName" class="rounded border mb-2" style="max-height: 280px; max-width: 100%; object-fit: contain;" />
-        @if (Model.Images.Count > 1)
-        {
-            <div class="d-flex flex-wrap gap-2">
-                @foreach (var img in Model.Images)
+<div class="detail-grid">
+    <div class="panel">
+        <div class="panel-header"><h2 class="panel-title">Images</h2></div>
+        <div class="panel-body">
+            @if (main == null)
+            {
+                <div class="gallery-empty">@Icons.Image<span>No images yet</span></div>
+            }
+            else
+            {
+                <img class="gallery-main" src="@main.Url" alt="@Model.ProductName" />
+                @if (Model.Images.Count > 1)
                 {
-                    <img src="@img.Url" alt="" class="rounded border @(img == primary ? "border-primary border-2" : "")" style="height: 64px; width: 86px; object-fit: cover;" loading="lazy" />
+                    <div class="gallery-thumbs">
+                        @foreach (var img in Model.Images)
+                        {
+                            <img src="@img.Url" alt="" class="@(img.Url == main.Url ? "is-main" : "")" loading="lazy" />
+                        }
+                    </div>
                 }
-            </div>
-        }
+            }
+        </div>
     </div>
-}
 
-<div class="card mb-4">
-    <div class="card-body">
-        <dl class="row mb-0">
-            <dt class="col-sm-3">Group</dt>
-            <dd class="col-sm-9">@Model.GroupName</dd>
+    <div class="panel">
+        <div class="panel-header"><h2 class="panel-title">Details</h2></div>
+        <div class="panel-body">
+            <dl class="kv">
+                <dt>Group</dt>
+                <dd>@Model.GroupName</dd>
 
-            <dt class="col-sm-3">Price</dt>
-            <dd class="col-sm-9">@Model.Price.ToString("N2")</dd>
+                <dt>Price</dt>
+                <dd class="fw-semibold">@Model.Price.ToString("N2")</dd>
 
-            <dt class="col-sm-3">Stock</dt>
-            <dd class="col-sm-9">@Model.StockQuantity</dd>
-
-            <dt class="col-sm-3">Description</dt>
-            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Description) ? "—" : Model.Description)</dd>
-
-            <dt class="col-sm-3">Tags</dt>
-            <dd class="col-sm-9">
-                @if (Model.Tags.Count == 0)
-                {
-                    <span>—</span>
-                }
-                else
-                {
-                    foreach (var t in Model.Tags)
+                <dt>Stock</dt>
+                <dd>
+                    @if (Model.StockQuantity == 0)
                     {
-                        <a asp-action="Index" asp-route-tag="@t" class="badge bg-light text-dark border text-decoration-none">@t</a>
+                        <span class="pill pill-danger">Out of stock</span>
                     }
-                }
-            </dd>
+                    else if (Model.StockQuantity <= 5)
+                    {
+                        <span class="pill pill-warn">@Model.StockQuantity · low</span>
+                    }
+                    else
+                    {
+                        <span>@Model.StockQuantity</span>
+                    }
+                </dd>
 
-            <dt class="col-sm-3">Created</dt>
-            <dd class="col-sm-9">@Model.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</dd>
+                <dt>Description</dt>
+                <dd>@(string.IsNullOrWhiteSpace(Model.Description) ? "—" : Model.Description)</dd>
 
-            <dt class="col-sm-3">Last updated</dt>
-            <dd class="col-sm-9">@Model.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</dd>
-        </dl>
+                <dt>Tags</dt>
+                <dd>
+                    @if (Model.Tags.Count == 0)
+                    {
+                        <span>—</span>
+                    }
+                    else
+                    {
+                        <span class="tag-row">
+                            @foreach (var t in Model.Tags)
+                            {
+                                <a asp-action="Index" asp-route-tag="@t" class="tag-chip text-decoration-none">@t</a>
+                            }
+                        </span>
+                    }
+                </dd>
+
+                <dt>Created</dt>
+                <dd class="text-muted">@Model.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</dd>
+
+                <dt>Last updated</dt>
+                <dd class="text-muted">@Model.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</dd>
+            </dl>
+        </div>
     </div>
 </div>
 
-<h2 class="h5">Attributes</h2>
-@if (Model.Attributes.Count == 0)
-{
-    <p class="text-muted">No attributes.</p>
-}
-else
-{
-    <div class="table-responsive mb-4" style="max-width: 640px;">
-        <table class="table table-sm table-striped align-middle">
-            <tbody>
-                @foreach (var a in Model.Attributes)
-                {
-                    <tr>
-                        <th class="w-50">@a.Name</th>
-                        <td>@a.Value</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
+<div class="panel section-gap">
+    <div class="panel-header"><h2 class="panel-title">Attributes</h2></div>
+    @if (Model.Attributes.Count == 0)
+    {
+        <div class="panel-body text-muted">No attributes.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <tbody>
+                    @foreach (var a in Model.Attributes)
+                    {
+                        <tr>
+                            <td class="fw-semibold" style="width: 35%;">@a.Name</td>
+                            <td>@a.Value</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
 
-<h2 class="h5">Price and stock history</h2>
-<p class="text-muted small">Written automatically by a database trigger every time the price or the stock changes.</p>
-
-@if (Model.History.Count == 0)
-{
-    <div class="alert alert-info">No changes recorded yet.</div>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table table-sm align-middle">
-            <thead class="table-light">
-                <tr>
-                    <th>When</th>
-                    <th>Changed by</th>
-                    <th>Price</th>
-                    <th>Stock</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var h in Model.History)
-                {
-                    <tr>
-                        <td>@h.ChangedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
-                        <td>@(h.ChangedBy ?? "—")</td>
-                        <td>
-                            @if (h.OldPrice != h.NewPrice)
-                            {
-                                <span>@(h.OldPrice?.ToString("N2")) → @(h.NewPrice?.ToString("N2"))</span>
-                            }
-                            else
-                            {
-                                <span class="text-muted">no change</span>
-                            }
-                        </td>
-                        <td>
-                            @if (h.OldStock != h.NewStock)
-                            {
-                                <span>@(h.OldStock) → @(h.NewStock)</span>
-                            }
-                            else
-                            {
-                                <span class="text-muted">no change</span>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+<div class="panel section-gap">
+    <div class="panel-header">
+        <div>
+            <h2 class="panel-title">Price and stock history</h2>
+            <p class="panel-subtitle">Written automatically by a database trigger every time the price or the stock changes.</p>
+        </div>
     </div>
+    @if (Model.History.Count == 0)
+    {
+        <div class="panel-body text-muted">No changes recorded yet.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>@Icons.Clock When</th>
+                        <th>@Icons.User Changed by</th>
+                        <th>@Icons.Dollar Price</th>
+                        <th>@Icons.Layers Stock</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var h in Model.History)
+                    {
+                        <tr>
+                            <td class="text-muted">@h.ChangedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@(h.ChangedBy ?? "System")</td>
+                            <td>
+                                @if (h.OldPrice != h.NewPrice)
+                                {
+                                    <span>@(h.OldPrice?.ToString("N2")) → <strong>@(h.NewPrice?.ToString("N2"))</strong></span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td>
+                                @if (h.OldStock != h.NewStock)
+                                {
+                                    <span>@(h.OldStock) → <strong>@(h.NewStock)</strong></span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@if (canEdit)
+{
+    <partial name="_DeleteModal" model="deleteModal" />
 }

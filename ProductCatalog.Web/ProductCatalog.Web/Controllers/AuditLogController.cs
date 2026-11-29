@@ -105,6 +105,21 @@ public class AuditLogController : Controller
 
         model.Users = userRows.Select(u => new SelectListItem(u.Username, u.UserId.ToString())).ToList();
 
+        // statistics row (all changes, not only the filtered ones)
+        var weekAgo = DateTime.UtcNow.AddDays(-7);
+        var totalChanges = await _db.ProductAuditLogs.CountAsync();
+        var lastWeek = await _db.ProductAuditLogs.CountAsync(l => l.ChangedAt >= weekAgo);
+        var priceChanges = await _db.ProductAuditLogs.CountAsync(l => l.OldPrice != l.NewPrice);
+        var stockChanges = await _db.ProductAuditLogs.CountAsync(l => l.OldStock != l.NewStock);
+
+        model.Stats = new List<StatCardViewModel>
+        {
+            new("Total changes", totalChanges.ToString("N0"), "activity"),
+            new("Last 7 days", lastWeek.ToString("N0"), "calendar"),
+            new("Price changes", priceChanges.ToString("N0"), "dollar"),
+            new("Stock changes", stockChanges.ToString("N0"), "layers")
+        };
+
         return View(model);
     }
 

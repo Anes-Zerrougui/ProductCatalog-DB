@@ -13,6 +13,11 @@ public class UserListItem
     public string RoleName { get; set; } = string.Empty;
     public bool IsActive { get; set; }
     public DateTime CreatedAt { get; set; }
+
+    // used by the delete pop-up
+    public bool IsCurrentUser { get; set; }
+    public bool IsLastActiveAdmin { get; set; }
+    public int AuditEntryCount { get; set; }
 }
 
 public class UserIndexViewModel
@@ -21,6 +26,7 @@ public class UserIndexViewModel
     public int? RoleId { get; set; }
     public List<UserListItem> Items { get; set; } = new();
     public List<SelectListItem> Roles { get; set; } = new();
+    public List<StatCardViewModel> Stats { get; set; } = new();
 }
 
 /// <summary>Used by both the Create and the Edit form.</summary>

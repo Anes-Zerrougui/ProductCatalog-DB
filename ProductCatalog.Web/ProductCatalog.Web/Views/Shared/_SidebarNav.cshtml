@@ -1,0 +1,45 @@
+@using System.Security.Claims
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+
+    string Active(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+
+    var fullName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name ?? string.Empty;
+    var role = User.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty;
+    var initial = fullName.Length > 0 ? fullName.Substring(0, 1).ToUpperInvariant() : "?";
+}
+
+<div class="sidebar-inner">
+    <div class="sidebar-brand">
+        <span class="brand-mark">@Icons.BrandMark</span>
+        <span class="brand-name">Product Catalog</span>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Main">
+        <div class="nav-section">Overview</div>
+        <a class="nav-link-item @(Active("Home"))" asp-controller="Home" asp-action="Index">@Icons.Home<span>Dashboard</span></a>
+
+        <div class="nav-section">Catalog</div>
+        <a class="nav-link-item @(Active("Products"))" asp-controller="Products" asp-action="Index">@Icons.Package<span>Products</span></a>
+        <a class="nav-link-item @(Active("ProductGroups"))" asp-controller="ProductGroups" asp-action="Index">@Icons.Grid<span>Product Groups</span></a>
+
+        @if (isAdmin)
+        {
+            <div class="nav-section">Administration</div>
+            <a class="nav-link-item @(Active("Users"))" asp-controller="Users" asp-action="Index">@Icons.Users<span>Users</span></a>
+            <a class="nav-link-item @(Active("AuditLog"))" asp-controller="AuditLog" asp-action="Index">@Icons.Activity<span>Audit Log</span></a>
+        }
+    </nav>
+
+    <div class="sidebar-user">
+        <span class="avatar">@initial</span>
+        <div class="min-w-0">
+            <div class="sidebar-user-name">@fullName</div>
+            <div class="sidebar-user-role">@role</div>
+        </div>
+        <form asp-controller="Account" asp-action="Logout" method="post" class="ms-auto">
+            <button type="submit" class="signout-btn" title="Sign out" aria-label="Sign out">@Icons.LogOut</button>
+        </form>
+    </div>
+</div>

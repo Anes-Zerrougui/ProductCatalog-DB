@@ -1,15 +1,17 @@
 @if (TempData["Success"] is string successMessage)
 {
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        @successMessage
+    <div class="flash flash-success alert-dismissible fade show" role="alert">
+        @Icons.CheckCircle
+        <div>@successMessage</div>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 }
 
 @if (TempData["Error"] is string errorMessage)
 {
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        @errorMessage
+    <div class="flash flash-error alert-dismissible fade show" role="alert">
+        @Icons.Alert
+        <div>@errorMessage</div>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 }

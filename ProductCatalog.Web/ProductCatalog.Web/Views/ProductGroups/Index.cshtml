@@ -2,71 +2,113 @@
 @{
     ViewData["Title"] = "Product Groups";
     var isAdmin = User.IsInRole(AppRoles.Admin);
+    var hasSearch = !string.IsNullOrWhiteSpace(Model.Search);
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Product Groups</h1>
-    @if (isAdmin)
+<div class="page-header">
+    <h1 class="page-title">Product Groups</h1>
+    <div class="page-actions">
+        @if (isAdmin)
+        {
+            <a asp-action="Create" class="btn btn-primary">@Icons.Plus New group</a>
+        }
+    </div>
+</div>
+
+<partial name="_StatCards" model="Model.Stats" />
+
+<div class="panel">
+    <div class="panel-header">
+        <h2 class="panel-title">Groups list</h2>
+        <form method="get" asp-action="Index" class="search-form">
+            <div class="search-box">
+                <input asp-for="Search" class="form-control" placeholder="Search name or description…" aria-label="Search groups" />
+                @Icons.Search
+            </div>
+            <button type="submit" class="btn btn-primary">Search</button>
+            @if (hasSearch)
+            {
+                <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+            }
+        </form>
+    </div>
+
+    @if (Model.Items.Count == 0)
     {
-        <a asp-action="Create" class="btn btn-primary">+ New group</a>
+        <div class="empty-state">
+            @Icons.Grid
+            <div class="fw-semibold">No product groups found</div>
+            <div>Try another search.</div>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>@Icons.Grid Name</th>
+                        <th>Description</th>
+                        <th class="center">@Icons.Package Products</th>
+                        <th>@Icons.Clock Last updated</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="cell-title">@item.GroupName</td>
+                            <td class="text-muted">@(string.IsNullOrWhiteSpace(item.Description) ? "—" : item.Description)</td>
+                            <td class="center">
+                                <a asp-controller="Products" asp-action="Index" asp-route-groupId="@item.GroupId" class="pill pill-accent text-decoration-none" title="Show the products of this group">@item.ProductCount</a>
+                            </td>
+                            <td class="text-muted">@item.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="text-end">
+                                <div class="row-actions">
+                                    <a asp-controller="Products" asp-action="Index" asp-route-groupId="@item.GroupId" class="icon-btn" title="View products" aria-label="View products of @item.GroupName">@Icons.Eye</a>
+                                    @if (isAdmin)
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@item.GroupId" class="icon-btn" title="Edit" aria-label="Edit @item.GroupName">@Icons.Edit</a>
+                                        <button type="button" class="icon-btn icon-btn-danger" data-bs-toggle="modal" data-bs-target="#delete-group-@item.GroupId" title="Delete" aria-label="Delete @item.GroupName">@Icons.Trash</button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="panel-footer">
+            <span class="text-muted">Showing <strong class="text-body">@Model.Items.Count</strong> @(Model.Items.Count == 1 ? "group" : "groups")</span>
+        </div>
     }
 </div>
 
-<form method="get" asp-action="Index" class="row g-2 mb-3">
-    <div class="col-sm-8 col-md-6">
-        <input name="search" value="@Model.Search" class="form-control" placeholder="Search by name or description" />
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-outline-primary">Search</button>
-        @if (!string.IsNullOrWhiteSpace(Model.Search))
-        {
-            <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
-        }
-    </div>
-</form>
+@if (isAdmin)
+{
+    foreach (var item in Model.Items)
+    {
+        var blocked = item.TotalProductCount > 0;
 
-@if (Model.Items.Count == 0)
-{
-    <div class="alert alert-info">No product groups found.</div>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead class="table-light">
-                <tr>
-                    <th>Name</th>
-                    <th>Description</th>
-                    <th class="text-center">Products</th>
-                    <th>Last updated</th>
-                    @if (isAdmin)
-                    {
-                        <th class="text-end">Actions</th>
-                    }
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model.Items)
-                {
-                    <tr>
-                        <td class="fw-semibold">@item.GroupName</td>
-                        <td>@item.Description</td>
-                        <td class="text-center">
-                            <a asp-controller="Products" asp-action="Index" asp-route-groupId="@item.GroupId" class="text-decoration-none" title="Show these products">
-                                <span class="badge bg-secondary">@item.ProductCount</span>
-                            </a>
-                        </td>
-                        <td>@item.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
-                        @if (isAdmin)
-                        {
-                            <td class="text-end">
-                                <a asp-action="Edit" asp-route-id="@item.GroupId" class="btn btn-sm btn-outline-primary">Edit</a>
-                                <a asp-action="Delete" asp-route-id="@item.GroupId" class="btn btn-sm btn-outline-danger">Delete</a>
-                            </td>
-                        }
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+        var deleteModal = new DeleteModalViewModel
+        {
+            ModalId = "delete-group-" + item.GroupId,
+            Title = "Delete group?",
+            ItemName = item.GroupName,
+            ConfirmLabel = "Delete group",
+            Controller = "ProductGroups",
+            RouteId = item.GroupId,
+            IsBlocked = blocked,
+            WarningText = blocked
+                ? "This group still has {0}. Move or delete its products first, then try again."
+                : "This group has no products, so nothing else will be deleted. The group itself {0}.",
+            Highlight = blocked
+                ? item.TotalProductCount + (item.TotalProductCount == 1 ? " product" : " products") + " (deleted ones included)"
+                : "is removed permanently"
+        };
+
+        <partial name="_DeleteModal" model="deleteModal" />
+    }
 }

@@ -2,8 +2,11 @@
     ViewData["Title"] = "Access denied";
 }
 
-<div class="text-center mt-5">
-    <h1 class="display-6 text-danger">Access denied</h1>
-    <p class="lead">Your role does not have permission to open this page.</p>
-    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Back to home</a>
+<div class="panel" style="max-width: 560px; margin: 3rem auto;">
+    <div class="empty-state">
+        <span class="stat-icon mx-auto mb-3" style="width: 56px; height: 56px; background: var(--danger-soft); color: var(--danger);">@Icons.Lock</span>
+        <h1 class="h4 text-body">Access denied</h1>
+        <p class="mb-4">Your role does not have permission to open this page.</p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Back to dashboard</a>
+    </div>
 </div>

@@ -3,12 +3,17 @@
     ViewData["Title"] = "Adjust stock";
 }
 
-<h1 class="h3 mb-3">Adjust stock</h1>
+<a asp-action="Details" asp-route-id="@Model.ProductId" class="back-link">@Icons.ArrowLeft Back to product</a>
+<div class="page-header">
+    <h1 class="page-title">Adjust stock</h1>
+</div>
 
-<div class="card" style="max-width: 640px;">
-    <div class="card-body">
-        <h2 class="h5 mb-1">@Model.ProductName</h2>
-        <p class="text-muted">SKU <code>@Model.Sku</code> · Current stock: <strong>@Model.CurrentStock</strong></p>
+<div class="panel" style="max-width: 640px;">
+    <div class="panel-body pt">
+        <div class="mb-4">
+            <div class="cell-title fs-5">@Model.ProductName</div>
+            <div class="text-muted">SKU <code class="sku">@Model.Sku</code> · Current stock: <strong class="text-body">@Model.CurrentStock</strong></div>
+        </div>
 
         <form asp-action="AdjustStock" asp-route-id="@Model.ProductId" method="post">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
@@ -20,8 +25,10 @@
                 <span asp-validation-for="Amount" class="text-danger"></span>
             </div>
 
-            <button type="submit" class="btn btn-success">Apply change</button>
-            <a asp-action="Details" asp-route-id="@Model.ProductId" class="btn btn-outline-secondary">Cancel</a>
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-success">Apply change</button>
+                <a asp-action="Details" asp-route-id="@Model.ProductId" class="btn btn-outline-secondary">Cancel</a>
+            </div>
         </form>
     </div>
 </div>

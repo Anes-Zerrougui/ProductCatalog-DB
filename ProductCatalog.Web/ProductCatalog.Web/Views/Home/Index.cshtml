@@ -1,23 +1,253 @@
-@using System.Security.Claims
+@model DashboardViewModel
 @{
-    ViewData["Title"] = "Home";
-    var role = User.FindFirst(ClaimTypes.Role)?.Value;
+    ViewData["Title"] = "Dashboard";
+    var canEdit = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Editor);
+
+    string StatusFill(string status) => status switch
+    {
+        "Active" => "active",
+        "Inactive" => "inactive",
+        _ => "draft"
+    };
+
+    string StatusPill(string status) => status switch
+    {
+        "Active" => "pill-success",
+        "Inactive" => "pill-dark",
+        _ => "pill-neutral"
+    };
 }
 
-<div class="py-4">
-    <h1 class="display-6">Welcome, @User.FindFirst("FullName")?.Value</h1>
-    <p class="lead">You are signed in as <strong>@role</strong>.</p>
-
-    @if (role == "Admin")
-    {
-        <p>You can manage users, product groups and products, and view the audit log.</p>
-    }
-    else if (role == "Editor")
-    {
-        <p>You can create, update and delete products, and search the catalog.</p>
-    }
-    else
-    {
-        <p>You have read-only access: you can list and search the catalog.</p>
-    }
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="greeting">Welcome back, <strong class="text-body">@Model.FullName</strong> <span class="pill pill-accent ms-1">@Model.Role</span></p>
+    </div>
+    <div class="page-actions">
+        <a asp-controller="Products" asp-action="Index" class="btn btn-outline-secondary">@Icons.Package Browse products</a>
+        @if (canEdit)
+        {
+            <a asp-controller="Products" asp-action="Create" class="btn btn-primary">@Icons.Plus New product</a>
+        }
+    </div>
 </div>
+
+<partial name="_StatCards" model="Model.Stats" />
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="panel h-100">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Products by group</h2>
+                    <p class="panel-subtitle">Available products in each product group</p>
+                </div>
+                <a asp-controller="ProductGroups" asp-action="Index" class="text-decoration-none fw-medium">All groups</a>
+            </div>
+            <div class="panel-body">
+                @if (Model.Groups.Count == 0)
+                {
+                    <div class="text-muted">No product groups yet.</div>
+                }
+                else
+                {
+                    <div class="bar-list">
+                        @foreach (var g in Model.Groups)
+                        {
+                            <div>
+                                <div class="bar-row-top">
+                                    <a asp-controller="Products" asp-action="Index" asp-route-groupId="@g.GroupId" class="text-decoration-none text-body">@g.GroupName</a>
+                                    <span class="text-muted">@g.Count @(g.Count == 1 ? "product" : "products")</span>
+                                </div>
+                                <div class="bar-track"><div class="bar-fill" style="width: @(g.Percent)%;"></div></div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="panel h-100">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Products by status</h2>
+                    <p class="panel-subtitle">How the catalog is published</p>
+                </div>
+            </div>
+            <div class="panel-body">
+                <div class="bar-list">
+                    @foreach (var s in Model.Statuses)
+                    {
+                        <div>
+                            <div class="bar-row-top">
+                                <span><span class="pill @StatusPill(s.Status)">@s.Status</span></span>
+                                <span class="text-muted">@s.Count (@(s.Percent)%)</span>
+                            </div>
+                            <div class="bar-track"><div class="bar-fill @StatusFill(s.Status)" style="width: @(s.Percent)%;"></div></div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 section-gap">
+    <div class="col-lg-5">
+        <div class="panel h-100">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Stock alerts</h2>
+                    <p class="panel-subtitle">Products with 5 items or fewer</p>
+                </div>
+            </div>
+            <div class="panel-body">
+                @if (Model.StockAlerts.Count == 0)
+                {
+                    <div class="text-muted">All products have enough stock.</div>
+                }
+                else
+                {
+                    <ul class="list-plain">
+                        @foreach (var a in Model.StockAlerts)
+                        {
+                            <li class="list-item">
+                                <div class="min-w-0">
+                                    <a asp-controller="Products" asp-action="Details" asp-route-id="@a.ProductId" class="cell-title">@a.ProductName</a>
+                                    <div class="cell-sub"><code class="sku">@a.Sku</code></div>
+                                </div>
+                                @if (a.StockQuantity == 0)
+                                {
+                                    <span class="pill pill-danger">Out of stock</span>
+                                }
+                                else
+                                {
+                                    <span class="pill pill-warn">@a.StockQuantity left</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="panel h-100">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Recently updated products</h2>
+                    <p class="panel-subtitle">The latest changes in the catalog</p>
+                </div>
+                <a asp-controller="Products" asp-action="Index" asp-route-sort="updated" asp-route-desc="true" class="text-decoration-none fw-medium">View all</a>
+            </div>
+            @if (Model.RecentProducts.Count == 0)
+            {
+                <div class="panel-body text-muted">No products yet.</div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Group</th>
+                                <th class="num">Price</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in Model.RecentProducts)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="cell-product">
+                                            @if (!string.IsNullOrEmpty(p.PrimaryImageUrl))
+                                            {
+                                                <img class="thumb" src="@p.PrimaryImageUrl" alt="" loading="lazy" />
+                                            }
+                                            else
+                                            {
+                                                <span class="thumb thumb-empty">@Icons.Image</span>
+                                            }
+                                            <a asp-controller="Products" asp-action="Details" asp-route-id="@p.ProductId" class="cell-title">@p.ProductName</a>
+                                        </div>
+                                    </td>
+                                    <td>@p.GroupName</td>
+                                    <td class="num">@p.Price.ToString("N2")</td>
+                                    <td><span class="pill @StatusPill(p.Status)">@p.Status</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@if (Model.ShowChanges)
+{
+    <div class="panel section-gap">
+        <div class="panel-header">
+            <div>
+                <h2 class="panel-title">Latest price and stock changes</h2>
+                <p class="panel-subtitle">Recorded automatically by the database trigger</p>
+            </div>
+            <a asp-controller="AuditLog" asp-action="Index" class="text-decoration-none fw-medium">Open audit log</a>
+        </div>
+        @if (Model.RecentChanges.Count == 0)
+        {
+            <div class="panel-body text-muted">No changes recorded yet.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>When</th>
+                            <th>Product</th>
+                            <th>Changed by</th>
+                            <th>Price</th>
+                            <th>Stock</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.RecentChanges)
+                        {
+                            <tr>
+                                <td class="text-muted">@r.ChangedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                                <td><a asp-controller="Products" asp-action="Details" asp-route-id="@r.ProductId" class="cell-title">@r.ProductName</a></td>
+                                <td>@(r.ChangedBy ?? "System")</td>
+                                <td>
+                                    @if (r.OldPrice != r.NewPrice)
+                                    {
+                                        <span>@(r.OldPrice?.ToString("N2")) → <strong>@(r.NewPrice?.ToString("N2"))</strong></span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (r.OldStock != r.NewStock)
+                                    {
+                                        <span>@(r.OldStock) → <strong>@(r.NewStock)</strong></span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}

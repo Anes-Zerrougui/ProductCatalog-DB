@@ -3,18 +3,23 @@
     ViewData["Title"] = "Edit user";
 }
 
-<h1 class="h3 mb-3">Edit user</h1>
+<a asp-action="Index" class="back-link">@Icons.ArrowLeft Users</a>
+<div class="page-header">
+    <h1 class="page-title">Edit user</h1>
+</div>
 
-<div class="row">
-    <div class="col-lg-8">
+<div class="panel" style="max-width: 820px;">
+    <div class="panel-body pt">
         <form asp-action="Edit" asp-route-id="@Model.UserId" method="post">
             <input asp-for="UserId" type="hidden" />
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
             <partial name="_UserFormFields" model="Model" />
 
-            <button type="submit" class="btn btn-primary">Save changes</button>
-            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">Save changes</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+            </div>
         </form>
     </div>
 </div>

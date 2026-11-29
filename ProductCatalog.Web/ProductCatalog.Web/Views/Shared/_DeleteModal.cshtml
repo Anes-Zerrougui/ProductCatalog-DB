@@ -1,0 +1,53 @@
+@model DeleteModalViewModel
+@{
+    var parts = Model.WarningText.Split("{0}");
+}
+
+<div class="modal fade" id="@Model.ModalId" tabindex="-1" aria-labelledby="@(Model.ModalId)-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content delete-modal">
+            <button type="button" class="delete-modal-close" data-bs-dismiss="modal" aria-label="Close">@Icons.X</button>
+
+            <div class="modal-body">
+                <h2 class="delete-modal-title" id="@(Model.ModalId)-title">@(Model.IsBlocked ? "This cannot be deleted" : Model.Title)</h2>
+
+                @if (Model.IsBlocked)
+                {
+                    <p class="delete-modal-text">“<strong>@Model.ItemName</strong>” cannot be deleted right now.</p>
+                }
+                else
+                {
+                    <p class="delete-modal-text">
+                        Are you sure you want to delete “<strong>@Model.ItemName</strong>”?<br />
+                        You can’t undo this action.
+                    </p>
+                }
+
+                <div class="delete-warning" role="alert">
+                    @Icons.Alert
+                    <div>
+                        <div class="warn-title">Warning</div>
+                        <div class="warn-text">
+                            @parts[0]
+                            @if (!string.IsNullOrEmpty(Model.Highlight) && parts.Length > 1)
+                            {
+                                <strong>@Model.Highlight</strong>@parts[1]
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="delete-actions">
+                    <button type="button" class="btn-pill btn-cancel" data-bs-dismiss="modal">@(Model.IsBlocked ? "Close" : "Cancel")</button>
+
+                    @if (!Model.IsBlocked)
+                    {
+                        <form asp-controller="@Model.Controller" asp-action="Delete" asp-route-id="@Model.RouteId" method="post">
+                            <button type="submit" class="btn-pill btn-danger-pill">@Model.ConfirmLabel @Icons.Trash</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

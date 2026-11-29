@@ -1,0 +1,25 @@
+@model PagerViewModel
+@{
+    var firstItem = Model.TotalCount == 0 ? 0 : (Model.Page - 1) * Model.PageSize + 1;
+    var lastItem = Math.Min(Model.Page * Model.PageSize, Model.TotalCount);
+
+    // show at most 5 page numbers around the current page
+    var end = Math.Min(Model.TotalPages, Math.Max(1, Model.Page - 2) + 4);
+    var start = Math.Max(1, end - 4);
+}
+
+<div class="panel-footer">
+    <span class="text-muted">Viewing <strong class="text-body">@firstItem–@lastItem</strong> of @Model.TotalCount results</span>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="pager" aria-label="Pages">
+            <a class="@(Model.Page <= 1 ? "disabled" : "")" href="@Model.PageUrl(Math.Max(1, Model.Page - 1))" aria-label="Previous page">@Icons.ChevronLeft</a>
+            @for (var p = start; p <= end; p++)
+            {
+                <a class="@(p == Model.Page ? "active" : "")" href="@Model.PageUrl(p)">@p</a>
+            }
+            <a class="@(Model.Page >= Model.TotalPages ? "disabled" : "")" href="@Model.PageUrl(Math.Min(Model.TotalPages, Model.Page + 1))" aria-label="Next page">@Icons.ChevronRight</a>
+        </nav>
+    }
+</div>

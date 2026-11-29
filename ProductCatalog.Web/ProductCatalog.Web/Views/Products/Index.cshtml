@@ -2,153 +2,221 @@
 @{
     ViewData["Title"] = "Products";
     var canEdit = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Editor);
+    var filtersActive = Model.GroupId.HasValue || Model.Status != null || Model.Tag != null;
+    var anyFilter = filtersActive || !string.IsNullOrWhiteSpace(Model.Search);
 
-    string Arrow(string col) => Model.Sort == col ? (Model.Desc ? "▼" : "▲") : "";
-    bool NextDesc(string col) => Model.Sort == col && !Model.Desc;
-    string BadgeClass(string status) => status switch
+    string SortUrl(string column) => Url.Action("Index", new
     {
-        "Active" => "bg-success",
-        "Inactive" => "bg-dark",
-        _ => "bg-secondary"
+        search = Model.Search,
+        groupId = Model.GroupId,
+        status = Model.Status,
+        tag = Model.Tag,
+        sort = column,
+        desc = Model.Sort == column && !Model.Desc
+    })!;
+
+    string Arrow(string column) => Model.Sort == column ? (Model.Desc ? "▼" : "▲") : "";
+
+    string PillClass(string status) => status switch
+    {
+        "Active" => "pill-success",
+        "Inactive" => "pill-dark",
+        _ => "pill-neutral"
     };
 
-    var firstItem = Model.TotalCount == 0 ? 0 : (Model.Page - 1) * Model.PageSize + 1;
-    var lastItem = Math.Min(Model.Page * Model.PageSize, Model.TotalCount);
+    var pager = new PagerViewModel
+    {
+        Page = Model.Page,
+        TotalPages = Model.TotalPages,
+        TotalCount = Model.TotalCount,
+        PageSize = Model.PageSize,
+        PageUrl = p => Url.Action("Index", new
+        {
+            search = Model.Search,
+            groupId = Model.GroupId,
+            status = Model.Status,
+            tag = Model.Tag,
+            sort = Model.Sort,
+            desc = Model.Desc,
+            page = p
+        })!
+    };
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Products</h1>
-    @if (canEdit)
-    {
-        <a asp-action="Create" class="btn btn-primary">+ New product</a>
-    }
+<div class="page-header">
+    <h1 class="page-title">Products</h1>
+    <div class="page-actions">
+        <button class="btn-filter" type="button" data-bs-toggle="collapse" data-bs-target="#filterPanel" aria-expanded="@(filtersActive ? "true" : "false")" aria-controls="filterPanel">
+            Filter @Icons.Sliders
+        </button>
+        @if (canEdit)
+        {
+            <a asp-action="Create" class="btn btn-primary">@Icons.Plus New product</a>
+        }
+    </div>
 </div>
 
-<form method="get" asp-action="Index" class="row g-2 mb-3">
+<partial name="_StatCards" model="Model.Stats" />
+
+@* the search box and the filters are different parts of the page but belong to this one form *@
+<form id="productFilterForm" method="get" asp-action="Index">
     <input type="hidden" name="sort" value="@Model.Sort" />
     <input type="hidden" name="desc" value="@Model.Desc.ToString().ToLower()" />
-
-    <div class="col-md-3">
-        <input asp-for="Search" class="form-control" placeholder="Search name, SKU or attribute value" />
-    </div>
-    <div class="col-md-2">
-        <select asp-for="GroupId" asp-items="Model.Groups" class="form-select">
-            <option value="">All groups</option>
-        </select>
-    </div>
-    <div class="col-md-2">
-        <select asp-for="Status" asp-items="Model.Statuses" class="form-select">
-            <option value="">All statuses</option>
-        </select>
-    </div>
-    <div class="col-md-2">
-        <select asp-for="Tag" asp-items="Model.Tags" class="form-select">
-            <option value="">All tags</option>
-        </select>
-    </div>
-    <div class="col-md-3 d-flex gap-2">
-        <button type="submit" class="btn btn-outline-primary">Search</button>
-        <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
-    </div>
 </form>
 
-@if (Model.Items.Count == 0)
-{
-    <div class="alert alert-info">No products found.</div>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead class="table-light">
-                <tr>
-                    <th><a class="text-decoration-none text-dark" asp-action="Index" asp-route-search="@Model.Search" asp-route-groupId="@Model.GroupId" asp-route-status="@Model.Status" asp-route-tag="@Model.Tag" asp-route-sort="name" asp-route-desc="@(NextDesc("name"))">Name @Arrow("name")</a></th>
-                    <th><a class="text-decoration-none text-dark" asp-action="Index" asp-route-search="@Model.Search" asp-route-groupId="@Model.GroupId" asp-route-status="@Model.Status" asp-route-tag="@Model.Tag" asp-route-sort="sku" asp-route-desc="@(NextDesc("sku"))">SKU @Arrow("sku")</a></th>
-                    <th><a class="text-decoration-none text-dark" asp-action="Index" asp-route-search="@Model.Search" asp-route-groupId="@Model.GroupId" asp-route-status="@Model.Status" asp-route-tag="@Model.Tag" asp-route-sort="group" asp-route-desc="@(NextDesc("group"))">Group @Arrow("group")</a></th>
-                    <th class="text-end"><a class="text-decoration-none text-dark" asp-action="Index" asp-route-search="@Model.Search" asp-route-groupId="@Model.GroupId" asp-route-status="@Model.Status" asp-route-tag="@Model.Tag" asp-route-sort="price" asp-route-desc="@(NextDesc("price"))">Price @Arrow("price")</a></th>
-                    <th class="text-center"><a class="text-decoration-none text-dark" asp-action="Index" asp-route-search="@Model.Search" asp-route-groupId="@Model.GroupId" asp-route-status="@Model.Status" asp-route-tag="@Model.Tag" asp-route-sort="stock" asp-route-desc="@(NextDesc("stock"))">Stock @Arrow("stock")</a></th>
-                    <th><a class="text-decoration-none text-dark" asp-action="Index" asp-route-search="@Model.Search" asp-route-groupId="@Model.GroupId" asp-route-status="@Model.Status" asp-route-tag="@Model.Tag" asp-route-sort="status" asp-route-desc="@(NextDesc("status"))">Status @Arrow("status")</a></th>
-                    <th><a class="text-decoration-none text-dark" asp-action="Index" asp-route-search="@Model.Search" asp-route-groupId="@Model.GroupId" asp-route-status="@Model.Status" asp-route-tag="@Model.Tag" asp-route-sort="updated" asp-route-desc="@(NextDesc("updated"))">Updated @Arrow("updated")</a></th>
-                    <th class="text-end">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model.Items)
-                {
+<div class="collapse @(filtersActive ? "show" : "")" id="filterPanel">
+    <div class="panel filter-panel mb-4">
+        <div class="panel-body pt">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label asp-for="GroupId" class="form-label">Group</label>
+                    <select asp-for="GroupId" asp-items="Model.Groups" form="productFilterForm" class="form-select">
+                        <option value="">All groups</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Status" class="form-label">Status</label>
+                    <select asp-for="Status" asp-items="Model.Statuses" form="productFilterForm" class="form-select">
+                        <option value="">All statuses</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Tag" class="form-label">Tag</label>
+                    <select asp-for="Tag" asp-items="Model.Tags" form="productFilterForm" class="form-select">
+                        <option value="">All tags</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" form="productFilterForm" class="btn btn-primary flex-fill">Apply</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-header">
+        <h2 class="panel-title">Products list</h2>
+        <div class="search-form">
+            <div class="search-box">
+                <input asp-for="Search" form="productFilterForm" class="form-control" placeholder="Search name, SKU or attribute…" aria-label="Search products" />
+                @Icons.Search
+            </div>
+            <button type="submit" form="productFilterForm" class="btn btn-primary">Search</button>
+            @if (anyFilter)
+            {
+                <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+            }
+        </div>
+    </div>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state">
+            @Icons.Search
+            <div class="fw-semibold">No products found</div>
+            <div>Try another search or clear the filters.</div>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
                     <tr>
-                        <td>
-                            <div class="d-flex align-items-center gap-2">
-                                @if (!string.IsNullOrEmpty(item.PrimaryImageUrl))
+                        <th><a class="th-link" href="@(SortUrl("name"))">@Icons.Package Product name <span class="sort-mark">@Arrow("name")</span></a></th>
+                        <th><a class="th-link" href="@(SortUrl("sku"))">@Icons.Tag SKU <span class="sort-mark">@Arrow("sku")</span></a></th>
+                        <th><a class="th-link" href="@(SortUrl("group"))">@Icons.Grid Group <span class="sort-mark">@Arrow("group")</span></a></th>
+                        <th class="num"><a class="th-link" href="@(SortUrl("price"))">@Icons.Dollar Price <span class="sort-mark">@Arrow("price")</span></a></th>
+                        <th class="center"><a class="th-link" href="@(SortUrl("stock"))">@Icons.Layers Stock <span class="sort-mark">@Arrow("stock")</span></a></th>
+                        <th><a class="th-link" href="@(SortUrl("status"))">@Icons.CheckCircle Status <span class="sort-mark">@Arrow("status")</span></a></th>
+                        <th><a class="th-link" href="@(SortUrl("updated"))">@Icons.Clock Updated <span class="sort-mark">@Arrow("updated")</span></a></th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="cell-product">
+                                    @if (!string.IsNullOrEmpty(item.PrimaryImageUrl))
+                                    {
+                                        <img class="thumb" src="@item.PrimaryImageUrl" alt="" loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <span class="thumb thumb-empty">@Icons.Image</span>
+                                    }
+                                    <div class="min-w-0">
+                                        <a asp-action="Details" asp-route-id="@item.ProductId" class="cell-title">@item.ProductName</a>
+                                        @if (item.Tags.Count > 0)
+                                        {
+                                            <div class="tag-row">
+                                                @foreach (var t in item.Tags)
+                                                {
+                                                    <span class="tag-chip">@t</span>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                            <td><code class="sku">@item.Sku</code></td>
+                            <td>@item.GroupName</td>
+                            <td class="num">@item.Price.ToString("N2")</td>
+                            <td class="center">
+                                @if (item.StockQuantity == 0)
                                 {
-                                    <img src="@item.PrimaryImageUrl" alt="" width="56" height="42" class="rounded border flex-shrink-0" style="object-fit: cover;" loading="lazy" />
+                                    <span class="pill pill-danger">Out of stock</span>
+                                }
+                                else if (item.StockQuantity <= 5)
+                                {
+                                    <span class="pill pill-warn">@item.StockQuantity · low</span>
                                 }
                                 else
                                 {
-                                    <div class="rounded border bg-light flex-shrink-0" style="width: 56px; height: 42px;"></div>
+                                    <span>@item.StockQuantity</span>
                                 }
-                                <div>
-                                    <a asp-action="Details" asp-route-id="@item.ProductId" class="fw-semibold text-decoration-none">@item.ProductName</a>
-                                    @if (item.Tags.Count > 0)
+                            </td>
+                            <td><span class="pill @PillClass(item.Status)">@item.Status</span></td>
+                            <td class="text-muted">@item.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="text-end">
+                                <div class="row-actions">
+                                    <a asp-action="Details" asp-route-id="@item.ProductId" class="icon-btn" title="View" aria-label="View @item.ProductName">@Icons.Eye</a>
+                                    @if (canEdit)
                                     {
-                                        <div>
-                                            @foreach (var t in item.Tags)
-                                            {
-                                                <span class="badge bg-light text-dark border">@t</span>
-                                            }
-                                        </div>
+                                        <a asp-action="Edit" asp-route-id="@item.ProductId" class="icon-btn" title="Edit" aria-label="Edit @item.ProductName">@Icons.Edit</a>
+                                        <button type="button" class="icon-btn icon-btn-danger" data-bs-toggle="modal" data-bs-target="#delete-product-@item.ProductId" title="Delete" aria-label="Delete @item.ProductName">@Icons.Trash</button>
                                     }
                                 </div>
-                            </div>
-                        </td>
-                        <td><code>@item.Sku</code></td>
-                        <td>@item.GroupName</td>
-                        <td class="text-end">@item.Price.ToString("N2")</td>
-                        <td class="text-center">
-                            @if (item.StockQuantity == 0)
-                            {
-                                <span class="badge bg-danger">Out of stock</span>
-                            }
-                            else if (item.StockQuantity <= 5)
-                            {
-                                <span class="badge bg-warning text-dark">@item.StockQuantity (low)</span>
-                            }
-                            else
-                            {
-                                <span>@item.StockQuantity</span>
-                            }
-                        </td>
-                        <td><span class="badge @BadgeClass(item.Status)">@item.Status</span></td>
-                        <td>@item.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
-                        <td class="text-end text-nowrap">
-                            <a asp-action="Details" asp-route-id="@item.ProductId" class="btn btn-sm btn-outline-secondary">View</a>
-                            @if (canEdit)
-                            {
-                                <a asp-action="Edit" asp-route-id="@item.ProductId" class="btn btn-sm btn-outline-primary">Edit</a>
-                                <a asp-action="Delete" asp-route-id="@item.ProductId" class="btn btn-sm btn-outline-danger">Delete</a>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
 
-    <div class="d-flex justify-content-between align-items-center">
-        <span class="text-muted">Showing @firstItem–@lastItem of @Model.TotalCount</span>
+        <partial name="_Pager" model="pager" />
+    }
+</div>
 
-        @if (Model.TotalPages > 1)
+@if (canEdit)
+{
+    foreach (var item in Model.Items)
+    {
+        var deleteModal = new DeleteModalViewModel
         {
-            <nav aria-label="Pages">
-                <ul class="pagination mb-0">
-                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
-                        <a class="page-link" asp-action="Index" asp-route-search="@Model.Search" asp-route-groupId="@Model.GroupId" asp-route-status="@Model.Status" asp-route-tag="@Model.Tag" asp-route-sort="@Model.Sort" asp-route-desc="@Model.Desc" asp-route-page="@(Model.Page - 1)">Previous</a>
-                    </li>
-                    <li class="page-item disabled"><span class="page-link">Page @Model.Page of @Model.TotalPages</span></li>
-                    <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
-                        <a class="page-link" asp-action="Index" asp-route-search="@Model.Search" asp-route-groupId="@Model.GroupId" asp-route-status="@Model.Status" asp-route-tag="@Model.Tag" asp-route-sort="@Model.Sort" asp-route-desc="@Model.Desc" asp-route-page="@(Model.Page + 1)">Next</a>
-                    </li>
-                </ul>
-            </nav>
-        }
-    </div>
+            ModalId = "delete-product-" + item.ProductId,
+            Title = "Delete product?",
+            ItemName = item.ProductName,
+            WarningText = "This product will disappear from all lists and searches. Its price and stock {0}.",
+            Highlight = "history is kept",
+            ConfirmLabel = "Delete product",
+            Controller = "Products",
+            RouteId = item.ProductId
+        };
+
+        <partial name="_DeleteModal" model="deleteModal" />
+    }
 }

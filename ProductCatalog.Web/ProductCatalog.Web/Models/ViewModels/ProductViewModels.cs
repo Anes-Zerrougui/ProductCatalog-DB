@@ -37,6 +37,9 @@ public class ProductIndexViewModel
     public List<SelectListItem> Groups { get; set; } = new();
     public List<SelectListItem> Statuses { get; set; } = new();
     public List<SelectListItem> Tags { get; set; } = new();
+
+    /// <summary>The row of statistics shown above the table.</summary>
+    public List<StatCardViewModel> Stats { get; set; } = new();
 }
 
 /// <summary>One image row in the product form.</summary>

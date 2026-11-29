@@ -1,91 +1,137 @@
 @model UserIndexViewModel
 @{
     ViewData["Title"] = "Users";
-    var currentId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    var hasFilter = !string.IsNullOrWhiteSpace(Model.Search) || Model.RoleId.HasValue;
 
-    string RoleBadge(string role) => role switch
+    string RolePill(string role) => role switch
     {
-        "Admin" => "bg-danger",
-        "Editor" => "bg-primary",
-        _ => "bg-secondary"
+        "Admin" => "pill-danger",
+        "Editor" => "pill-accent",
+        _ => "pill-neutral"
     };
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Users</h1>
-    <a asp-action="Create" class="btn btn-primary">+ New user</a>
+<div class="page-header">
+    <h1 class="page-title">Users</h1>
+    <div class="page-actions">
+        <a asp-action="Create" class="btn btn-primary">@Icons.Plus New user</a>
+    </div>
 </div>
 
-<form method="get" asp-action="Index" class="row g-2 mb-3">
-    <div class="col-md-5">
-        <input asp-for="Search" class="form-control" placeholder="Search username, full name or email" />
-    </div>
-    <div class="col-md-3">
-        <select asp-for="RoleId" asp-items="Model.Roles" class="form-select">
-            <option value="">All roles</option>
-        </select>
-    </div>
-    <div class="col-md-4 d-flex gap-2">
-        <button type="submit" class="btn btn-outline-primary">Search</button>
-        <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
-    </div>
-</form>
+<partial name="_StatCards" model="Model.Stats" />
 
-@if (Model.Items.Count == 0)
-{
-    <div class="alert alert-info">No users found.</div>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead class="table-light">
-                <tr>
-                    <th>Username</th>
-                    <th>Full name</th>
-                    <th>Email</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                    <th>Created</th>
-                    <th class="text-end">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var u in Model.Items)
-                {
-                    var isMe = currentId == u.UserId.ToString();
-                    <tr>
-                        <td class="fw-semibold">
-                            @u.Username
-                            @if (isMe)
-                            {
-                                <span class="badge bg-info text-dark ms-1">you</span>
-                            }
-                        </td>
-                        <td>@u.FullName</td>
-                        <td>@u.Email</td>
-                        <td><span class="badge @RoleBadge(u.RoleName)">@u.RoleName</span></td>
-                        <td>
-                            @if (u.IsActive)
-                            {
-                                <span class="badge bg-success">Active</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-dark">Inactive</span>
-                            }
-                        </td>
-                        <td>@u.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</td>
-                        <td class="text-end text-nowrap">
-                            <a asp-action="Edit" asp-route-id="@u.UserId" class="btn btn-sm btn-outline-primary">Edit</a>
-                            @if (!isMe)
-                            {
-                                <a asp-action="Delete" asp-route-id="@u.UserId" class="btn btn-sm btn-outline-danger">Delete</a>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+<div class="panel">
+    <div class="panel-header">
+        <h2 class="panel-title">Users list</h2>
+        <form method="get" asp-action="Index" class="search-form">
+            <div class="search-box">
+                <input asp-for="Search" class="form-control" placeholder="Search username, name or email…" aria-label="Search users" />
+                @Icons.Search
+            </div>
+            <select asp-for="RoleId" asp-items="Model.Roles" class="form-select" style="width: auto;" aria-label="Role">
+                <option value="">All roles</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Search</button>
+            @if (hasFilter)
+            {
+                <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+            }
+        </form>
     </div>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state">
+            @Icons.Users
+            <div class="fw-semibold">No users found</div>
+            <div>Try another search.</div>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>@Icons.User Username</th>
+                        <th>Full name</th>
+                        <th>@Icons.Mail Email</th>
+                        <th>@Icons.Shield Role</th>
+                        <th>@Icons.CheckCircle Status</th>
+                        <th>@Icons.Calendar Created</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var u in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                <span class="cell-title">@u.Username</span>
+                                @if (u.IsCurrentUser)
+                                {
+                                    <span class="pill pill-accent ms-1">you</span>
+                                }
+                            </td>
+                            <td>@u.FullName</td>
+                            <td class="text-muted">@u.Email</td>
+                            <td><span class="pill @RolePill(u.RoleName)">@u.RoleName</span></td>
+                            <td>
+                                @if (u.IsActive)
+                                {
+                                    <span class="pill pill-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="pill pill-dark">Inactive</span>
+                                }
+                            </td>
+                            <td class="text-muted">@u.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</td>
+                            <td class="text-end">
+                                <div class="row-actions">
+                                    <a asp-action="Edit" asp-route-id="@u.UserId" class="icon-btn" title="Edit" aria-label="Edit @u.Username">@Icons.Edit</a>
+                                    @if (!u.IsCurrentUser)
+                                    {
+                                        <button type="button" class="icon-btn icon-btn-danger" data-bs-toggle="modal" data-bs-target="#delete-user-@u.UserId" title="Delete" aria-label="Delete @u.Username">@Icons.Trash</button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="panel-footer">
+            <span class="text-muted">Showing <strong class="text-body">@Model.Items.Count</strong> @(Model.Items.Count == 1 ? "user" : "users")</span>
+        </div>
+    }
+</div>
+
+@foreach (var u in Model.Items.Where(x => !x.IsCurrentUser))
+{
+    var blocked = u.IsLastActiveAdmin;
+
+    var deleteModal = new DeleteModalViewModel
+    {
+        ModalId = "delete-user-" + u.UserId,
+        Title = "Delete user?",
+        ItemName = u.Username,
+        ConfirmLabel = "Delete user",
+        Controller = "Users",
+        RouteId = u.UserId,
+        IsBlocked = blocked,
+        WarningText = blocked
+            ? "This is the {0}. At least one active Admin must always remain."
+            : u.AuditEntryCount > 0
+                ? "This user made {0}. The history stays, but it will no longer show this user’s name. To only stop this person from signing in, untick “Account is active” instead."
+                : "This user has no recorded price or stock changes, so nothing else is affected. The account {0}.",
+        Highlight = blocked
+            ? "last active Admin"
+            : u.AuditEntryCount > 0
+                ? u.AuditEntryCount + (u.AuditEntryCount == 1 ? " change" : " changes")
+                : "is removed permanently"
+    };
+
+    <partial name="_DeleteModal" model="deleteModal" />
 }

@@ -9,6 +9,10 @@ public class ProductGroupListItem
     public string GroupName { get; set; } = string.Empty;
     public string? Description { get; set; }
     public int ProductCount { get; set; }
+
+    /// <summary>All products of the group, including deleted ones (the database blocks deleting the group for all of them).</summary>
+    public int TotalProductCount { get; set; }
+
     public DateTime UpdatedAt { get; set; }
 }
 
@@ -17,6 +21,7 @@ public class ProductGroupIndexViewModel
 {
     public string? Search { get; set; }
     public List<ProductGroupListItem> Items { get; set; } = new();
+    public List<StatCardViewModel> Stats { get; set; } = new();
 }
 
 /// <summary>Used by both the Create and the Edit form.</summary>

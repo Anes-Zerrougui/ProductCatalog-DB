@@ -39,4 +39,5 @@ public class AuditLogIndexViewModel
 
     public List<AuditLogRow> Items { get; set; } = new();
     public List<SelectListItem> Users { get; set; } = new();
+    public List<StatCardViewModel> Stats { get; set; } = new();
 }

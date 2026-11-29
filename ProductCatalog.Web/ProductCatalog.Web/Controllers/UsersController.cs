@@ -65,6 +65,41 @@ public class UsersController : Controller
                 .ToListAsync()
         };
 
+        // extra facts that the delete pop-up needs
+        var currentId = GetCurrentUserId();
+        var activeAdminCount = await _db.AppUsers.CountAsync(u => u.IsActive && u.Role.RoleName == AppRoles.Admin);
+
+        var auditRows = await _db.ProductAuditLogs.AsNoTracking()
+            .Where(l => l.ChangedBy != null)
+            .GroupBy(l => l.ChangedBy)
+            .Select(g => new { UserId = g.Key, Count = g.Count() })
+            .ToListAsync();
+
+        var auditCounts = auditRows
+            .Where(r => r.UserId.HasValue)
+            .ToDictionary(r => r.UserId!.Value, r => r.Count);
+
+        foreach (var item in model.Items)
+        {
+            item.IsCurrentUser = item.UserId == currentId;
+            item.IsLastActiveAdmin = item.IsActive && item.RoleName == AppRoles.Admin && activeAdminCount <= 1;
+            item.AuditEntryCount = auditCounts.TryGetValue(item.UserId, out var count) ? count : 0;
+        }
+
+        // statistics row (all users, not only the filtered ones)
+        var totalUsers = await _db.AppUsers.CountAsync();
+        var activeUsers = await _db.AppUsers.CountAsync(u => u.IsActive);
+        var adminUsers = await _db.AppUsers.CountAsync(u => u.Role.RoleName == AppRoles.Admin);
+        var inactiveUsers = totalUsers - activeUsers;
+
+        model.Stats = new List<StatCardViewModel>
+        {
+            new("Total users", totalUsers.ToString("N0"), "users"),
+            new("Active users", activeUsers.ToString("N0"), "check", null, "up"),
+            new("Admins", adminUsers.ToString("N0"), "shield"),
+            new("Inactive users", inactiveUsers.ToString("N0"), "user", inactiveUsers > 0 ? "cannot sign in" : null, "warn")
+        };
+
         model.Roles = await LoadRolesAsync();
         return View(model);
     }
@@ -229,32 +264,7 @@ public class UsersController : Controller
     }
 
     // ---------- DELETE ----------
-    [HttpGet]
-    public async Task<IActionResult> Delete(int id)
-    {
-        var user = await _db.AppUsers.AsNoTracking()
-            .Include(u => u.Role)
-            .FirstOrDefaultAsync(u => u.UserId == id);
-
-        if (user == null)
-        {
-            return NotFound();
-        }
-
-        var isActiveAdmin = user.IsActive && user.Role.RoleName == AppRoles.Admin;
-
-        return View(new UserDeleteViewModel
-        {
-            UserId = user.UserId,
-            Username = user.Username,
-            FullName = user.FullName,
-            RoleName = user.Role.RoleName,
-            AuditEntryCount = await _db.ProductAuditLogs.CountAsync(l => l.ChangedBy == id),
-            IsCurrentUser = user.UserId == GetCurrentUserId(),
-            IsLastActiveAdmin = isActiveAdmin && await CountOtherActiveAdminsAsync(id) == 0
-        });
-    }
-
+    // The confirmation is a pop-up window on the list page, so there is no separate GET page.
     [HttpPost, ActionName("Delete")]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {

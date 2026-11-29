@@ -43,11 +43,29 @@ public class ProductGroupsController : Controller
                 GroupName = g.GroupName,
                 Description = g.Description,
                 ProductCount = g.Products.Count(p => !p.IsDeleted),
+                TotalProductCount = g.Products.Count(),
                 UpdatedAt = g.UpdatedAt
             })
             .ToListAsync();
 
-        return View(new ProductGroupIndexViewModel { Search = search, Items = items });
+        var totalGroups = await _db.ProductGroups.CountAsync();
+        var emptyGroups = await _db.ProductGroups.CountAsync(g => !g.Products.Any(p => !p.IsDeleted));
+        var totalProducts = await _db.Products.CountAsync(p => !p.IsDeleted);
+        var biggest = await _db.ProductGroups.AsNoTracking()
+            .OrderByDescending(g => g.Products.Count(p => !p.IsDeleted))
+            .ThenBy(g => g.GroupName)
+            .Select(g => g.GroupName)
+            .FirstOrDefaultAsync();
+
+        var stats = new List<StatCardViewModel>
+        {
+            new("Product groups", totalGroups.ToString("N0"), "grid"),
+            new("Groups with products", (totalGroups - emptyGroups).ToString("N0"), "check", null, "up"),
+            new("Empty groups", emptyGroups.ToString("N0"), "alert", emptyGroups > 0 ? "can be deleted" : null, "warn"),
+            new("Total products", totalProducts.ToString("N0"), "package", biggest != null ? $"most in {biggest}" : null, "neutral")
+        };
+
+        return View(new ProductGroupIndexViewModel { Search = search, Items = items, Stats = stats });
     }
 
     // ---------- CREATE ----------
@@ -163,26 +181,7 @@ public class ProductGroupsController : Controller
     }
 
     // ---------- DELETE ----------
-    [HttpGet]
-    [Authorize(Roles = AppRoles.Admin)]
-    public async Task<IActionResult> Delete(int id)
-    {
-        var group = await _db.ProductGroups.AsNoTracking().FirstOrDefaultAsync(g => g.GroupId == id);
-        if (group == null)
-        {
-            return NotFound();
-        }
-
-        return View(new ProductGroupDeleteViewModel
-        {
-            GroupId = group.GroupId,
-            GroupName = group.GroupName,
-            Description = group.Description,
-            ActiveProductCount = await _db.Products.CountAsync(p => p.GroupId == id && !p.IsDeleted),
-            TotalProductCount = await _db.Products.CountAsync(p => p.GroupId == id)
-        });
-    }
-
+    // The confirmation is a pop-up window on the list page, so there is no separate GET page.
     [HttpPost, ActionName("Delete")]
     [Authorize(Roles = AppRoles.Admin)]
     public async Task<IActionResult> DeleteConfirmed(int id)

@@ -1,42 +1,77 @@
-@using ProductCatalog.Web.Models.ViewModels
 @model LoginViewModel
 @{
     ViewData["Title"] = "Sign in";
+    var formError = ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage;
 }
 
-<div class="row justify-content-center mt-5">
-    <div class="col-md-6 col-lg-4">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <h1 class="h4 text-center mb-1">Product Catalog</h1>
-                <p class="text-muted text-center mb-4">Sign in to continue</p>
-
-                <form asp-action="Login" method="post">
-                    <input asp-for="ReturnUrl" type="hidden" />
-                    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
-
-                    <div class="mb-3">
-                        <label asp-for="Username" class="form-label"></label>
-                        <input asp-for="Username" class="form-control" autocomplete="username" autofocus />
-                        <span asp-validation-for="Username" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Password" class="form-label"></label>
-                        <input asp-for="Password" class="form-control" autocomplete="current-password" />
-                        <span asp-validation-for="Password" class="text-danger"></span>
-                    </div>
-
-                    <div class="form-check mb-3">
-                        <input asp-for="RememberMe" class="form-check-input" />
-                        <label asp-for="RememberMe" class="form-check-label"></label>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary w-100">Sign in</button>
-                </form>
-            </div>
+<div class="login-wrap">
+    <section class="login-aside">
+        <div class="login-brand">
+            <span>@Icons.BrandMark</span>
+            <span>Product Catalog</span>
         </div>
-    </div>
+
+        <div class="login-hero">
+            <h2>Manage your whole catalog in one place.</h2>
+            <p>Products, product groups, images, specifications and stock levels, with a full history of every price and stock change.</p>
+            <ul class="login-points">
+                <li><span class="dot">@Icons.Package</span> Search, filter and sort thousands of products</li>
+                <li><span class="dot">@Icons.Shield</span> Role based access for admins, editors and viewers</li>
+                <li><span class="dot">@Icons.Activity</span> Automatic audit log of price and stock changes</li>
+            </ul>
+        </div>
+
+        <div class="login-foot">BMT-311 Database Management Systems</div>
+    </section>
+
+    <section class="login-main">
+        <div class="login-card">
+            <div class="login-mobile-brand">
+                <span>@Icons.BrandMark</span>
+                <span>Product Catalog</span>
+            </div>
+
+            <h1>Welcome back</h1>
+            <p class="lead-muted">Sign in with your account to continue.</p>
+
+            <form asp-action="Login" method="post">
+                <input asp-for="ReturnUrl" type="hidden" />
+
+                @if (!string.IsNullOrEmpty(formError))
+                {
+                    <div class="flash flash-error" role="alert">
+                        @Icons.Alert
+                        <div>@formError</div>
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <label asp-for="Username" class="form-label"></label>
+                    <div class="input-icon">
+                        @Icons.User
+                        <input asp-for="Username" class="form-control" autocomplete="username" placeholder="Your username" autofocus />
+                    </div>
+                    <span asp-validation-for="Username" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label"></label>
+                    <div class="input-icon">
+                        @Icons.Lock
+                        <input asp-for="Password" class="form-control" autocomplete="current-password" placeholder="Your password" />
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger"></span>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input asp-for="RememberMe" class="form-check-input" />
+                    <label asp-for="RememberMe" class="form-check-label"></label>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-login">Sign in</button>
+            </form>
+        </div>
+    </section>
 </div>
 
 @section Scripts {

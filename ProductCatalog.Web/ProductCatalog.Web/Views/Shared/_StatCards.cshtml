@@ -1,0 +1,20 @@
+@model List<StatCardViewModel>
+
+<div class="stat-grid mb-4">
+    @foreach (var card in Model)
+    {
+        <div class="stat-card">
+            <div class="stat-top">
+                <span class="stat-label">@card.Label</span>
+                <span class="stat-icon">@Icons.Get(card.Icon)</span>
+            </div>
+            <div class="stat-bottom">
+                <span class="stat-value">@card.Value</span>
+                @if (!string.IsNullOrEmpty(card.Badge))
+                {
+                    <span class="stat-badge @card.BadgeClass">@card.Badge</span>
+                }
+            </div>
+        </div>
+    }
+</div>
