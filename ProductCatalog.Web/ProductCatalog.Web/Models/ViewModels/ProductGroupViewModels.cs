@@ -52,3 +52,21 @@ public class ProductGroupDeleteViewModel
     /// <summary>All products, including soft-deleted ones (the database foreign key blocks all of them).</summary>
     public int TotalProductCount { get; set; }
 }
+
+/// <summary>The details page of one product group, with the products inside it.</summary>
+public class ProductGroupDetailsViewModel
+{
+    public int GroupId { get; set; }
+    public string GroupName { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+
+    /// <summary>Products that are not deleted.</summary>
+    public int ProductCount { get; set; }
+
+    /// <summary>All products, including deleted ones (the database blocks deleting the group for all of them).</summary>
+    public int TotalProductCount { get; set; }
+
+    public List<ProductListItem> Products { get; set; } = new();
+}

@@ -58,7 +58,7 @@
                     @foreach (var item in Model.Items)
                     {
                         <tr>
-                            <td class="cell-title">@item.GroupName</td>
+                            <td><a asp-action="Details" asp-route-id="@item.GroupId" class="cell-title">@item.GroupName</a></td>
                             <td class="text-muted">@(string.IsNullOrWhiteSpace(item.Description) ? "—" : item.Description)</td>
                             <td class="center">
                                 <a asp-controller="Products" asp-action="Index" asp-route-groupId="@item.GroupId" class="pill pill-accent text-decoration-none" title="Show the products of this group">@item.ProductCount</a>
@@ -66,7 +66,7 @@
                             <td class="text-muted">@item.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
                             <td class="text-end">
                                 <div class="row-actions">
-                                    <a asp-controller="Products" asp-action="Index" asp-route-groupId="@item.GroupId" class="icon-btn" title="View products" aria-label="View products of @item.GroupName">@Icons.Eye</a>
+                                    <a asp-action="Details" asp-route-id="@item.GroupId" class="icon-btn" title="View" aria-label="View @item.GroupName">@Icons.Eye</a>
                                     @if (isAdmin)
                                     {
                                         <a asp-action="Edit" asp-route-id="@item.GroupId" class="icon-btn" title="Edit" aria-label="Edit @item.GroupName">@Icons.Edit</a>

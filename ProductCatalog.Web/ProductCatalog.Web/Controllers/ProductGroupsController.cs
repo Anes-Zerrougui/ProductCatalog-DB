@@ -68,6 +68,57 @@ public class ProductGroupsController : Controller
         return View(new ProductGroupIndexViewModel { Search = search, Items = items, Stats = stats });
     }
 
+    // ---------- DETAILS ----------
+    // GET: /ProductGroups/Details/3   (everyone who is signed in)
+    public async Task<IActionResult> Details(int id)
+    {
+        var model = await _db.ProductGroups
+            .AsNoTracking()
+            .Where(g => g.GroupId == id)
+            .Select(g => new ProductGroupDetailsViewModel
+            {
+                GroupId = g.GroupId,
+                GroupName = g.GroupName,
+                Description = g.Description,
+                CreatedAt = g.CreatedAt,
+                UpdatedAt = g.UpdatedAt,
+                ProductCount = g.Products.Count(p => !p.IsDeleted),
+                TotalProductCount = g.Products.Count()
+            })
+            .FirstOrDefaultAsync();
+
+        if (model == null)
+        {
+            return NotFound();
+        }
+
+        var groupName = model.GroupName;
+
+        model.Products = await _db.Products
+            .AsNoTracking()
+            .Where(p => p.GroupId == id && !p.IsDeleted)
+            .OrderBy(p => p.ProductName)
+            .Take(100)
+            .Select(p => new ProductListItem
+            {
+                ProductId = p.ProductId,
+                ProductName = p.ProductName,
+                Sku = p.Sku,
+                GroupName = groupName,
+                Price = p.Price,
+                StockQuantity = p.StockQuantity,
+                Status = p.Status,
+                UpdatedAt = p.UpdatedAt,
+                PrimaryImageUrl = p.ProductImages
+                    .Where(i => i.IsPrimary)
+                    .Select(i => i.ImageUrl)
+                    .FirstOrDefault()
+            })
+            .ToListAsync();
+
+        return View(model);
+    }
+
     // ---------- CREATE ----------
     [HttpGet]
     [Authorize(Roles = AppRoles.Admin)]

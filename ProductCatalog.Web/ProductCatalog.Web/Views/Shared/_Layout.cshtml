@@ -1,5 +1,6 @@
 @{
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var sidebarCollapsed = Context.Request.Cookies["pc.sidebar"] == "collapsed";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -13,7 +14,7 @@
 <body>
 @if (isAuthenticated)
 {
-    <div class="app-shell">
+    <div class="app-shell @(sidebarCollapsed ? "sidebar-collapsed" : "")">
         <aside class="app-sidebar d-none d-lg-flex">
             <partial name="_SidebarNav" />
         </aside>

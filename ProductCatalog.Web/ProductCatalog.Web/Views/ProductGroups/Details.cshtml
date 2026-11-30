@@ -1,0 +1,150 @@
+@model ProductGroupDetailsViewModel
+@{
+    ViewData["Title"] = Model.GroupName;
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    var canEdit = isAdmin || User.IsInRole(AppRoles.Editor);
+    var outOfStock = Model.Products.Count(p => p.StockQuantity == 0);
+    var blocked = Model.TotalProductCount > 0;
+
+    var stats = new List<StatCardViewModel>
+    {
+        new("Products", Model.ProductCount.ToString("N0"), "package"),
+        new("Out of stock", outOfStock.ToString("N0"), "alert", outOfStock > 0 ? "restock" : null, "down"),
+        new("Created", Model.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd"), "calendar"),
+        new("Last updated", Model.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd"), "clock")
+    };
+
+    string StatusPill(string status) => status switch
+    {
+        "Active" => "pill-success",
+        "Inactive" => "pill-dark",
+        _ => "pill-neutral"
+    };
+
+    var deleteModal = new DeleteModalViewModel
+    {
+        ModalId = "delete-group-" + Model.GroupId,
+        Title = "Delete group?",
+        ItemName = Model.GroupName,
+        ConfirmLabel = "Delete group",
+        Controller = "ProductGroups",
+        RouteId = Model.GroupId,
+        IsBlocked = blocked,
+        WarningText = blocked
+            ? "This group still has {0}. Move or delete its products first, then try again."
+            : "This group has no products, so nothing else will be deleted. The group itself {0}.",
+        Highlight = blocked
+            ? Model.TotalProductCount + (Model.TotalProductCount == 1 ? " product" : " products") + " (deleted ones included)"
+            : "is removed permanently"
+    };
+}
+
+<a asp-action="Index" class="back-link">@Icons.ArrowLeft Product Groups</a>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@Model.GroupName</h1>
+        <p class="page-subtitle">@(string.IsNullOrWhiteSpace(Model.Description) ? "No description." : Model.Description)</p>
+    </div>
+    <div class="page-actions">
+        @if (isAdmin)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.GroupId" class="btn btn-primary">@Icons.Edit Edit</a>
+            <button type="button" class="btn btn-delete" data-bs-toggle="modal" data-bs-target="#delete-group-@Model.GroupId">@Icons.Trash Delete</button>
+        }
+    </div>
+</div>
+
+<partial name="_StatCards" model="stats" />
+
+<div class="panel">
+    <div class="panel-header">
+        <div>
+            <h2 class="panel-title">Products in this group</h2>
+            <p class="panel-subtitle">Click a product name to open it</p>
+        </div>
+        <div class="page-actions">
+            <a asp-controller="Products" asp-action="Index" asp-route-groupId="@Model.GroupId" class="btn btn-outline-secondary">Open in product list</a>
+            @if (canEdit)
+            {
+                <a asp-controller="Products" asp-action="Create" class="btn btn-outline-primary">@Icons.Plus New product</a>
+            }
+        </div>
+    </div>
+
+    @if (Model.Products.Count == 0)
+    {
+        <div class="empty-state">
+            @Icons.Package
+            <div class="fw-semibold">This group has no products yet</div>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>@Icons.Package Product name</th>
+                        <th>@Icons.Tag SKU</th>
+                        <th class="num">@Icons.Dollar Price</th>
+                        <th class="center">@Icons.Layers Stock</th>
+                        <th>@Icons.CheckCircle Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Products)
+                    {
+                        <tr>
+                            <td>
+                                <div class="cell-product">
+                                    @if (!string.IsNullOrEmpty(item.PrimaryImageUrl))
+                                    {
+                                        <img class="thumb" src="@item.PrimaryImageUrl" alt="" loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <span class="thumb thumb-empty">@Icons.Image</span>
+                                    }
+                                    <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId" class="cell-title">@item.ProductName</a>
+                                </div>
+                            </td>
+                            <td><code class="sku">@item.Sku</code></td>
+                            <td class="num">@item.Price.ToString("N2")</td>
+                            <td class="center">
+                                @if (item.StockQuantity == 0)
+                                {
+                                    <span class="pill pill-danger">Out of stock</span>
+                                }
+                                else if (item.StockQuantity <= 5)
+                                {
+                                    <span class="pill pill-warn">@item.StockQuantity · low</span>
+                                }
+                                else
+                                {
+                                    <span>@item.StockQuantity</span>
+                                }
+                            </td>
+                            <td><span class="pill @StatusPill(item.Status)">@item.Status</span></td>
+                            <td class="text-end">
+                                <div class="row-actions">
+                                    <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId" class="icon-btn" title="View" aria-label="View @item.ProductName">@Icons.Eye</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="panel-footer">
+            <span class="text-muted">Showing <strong class="text-body">@Model.Products.Count</strong> of @Model.ProductCount @(Model.ProductCount == 1 ? "product" : "products")</span>
+        </div>
+    }
+</div>
+
+@if (isAdmin)
+{
+    <partial name="_DeleteModal" model="deleteModal" />
+}

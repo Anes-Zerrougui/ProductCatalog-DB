@@ -40,7 +40,7 @@
         <div class="page-actions">
             <a asp-action="AdjustStock" asp-route-id="@Model.ProductId" class="btn btn-outline-primary">@Icons.Layers Adjust stock</a>
             <a asp-action="Edit" asp-route-id="@Model.ProductId" class="btn btn-primary">@Icons.Edit Edit</a>
-            <button type="button" class="btn btn-outline-secondary text-danger" data-bs-toggle="modal" data-bs-target="#delete-product-@Model.ProductId">@Icons.Trash Delete</button>
+            <button type="button" class="btn btn-delete" data-bs-toggle="modal" data-bs-target="#delete-product-@Model.ProductId">@Icons.Trash Delete</button>
         </div>
     }
 </div>

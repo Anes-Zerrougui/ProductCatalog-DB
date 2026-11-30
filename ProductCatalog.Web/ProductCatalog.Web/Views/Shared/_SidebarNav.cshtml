@@ -8,27 +8,37 @@
     var fullName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name ?? string.Empty;
     var role = User.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty;
     var initial = fullName.Length > 0 ? fullName.Substring(0, 1).ToUpperInvariant() : "?";
+    var collapsed = Context.Request.Cookies["pc.sidebar"] == "collapsed";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
 }
 
 <div class="sidebar-inner">
-    <div class="sidebar-brand">
-        <span class="brand-mark">@Icons.BrandMark</span>
-        <span class="brand-name">Product Catalog</span>
+    <div class="sidebar-head">
+        <div class="sidebar-brand">
+            <span class="brand-mark">@Icons.BrandMark</span>
+            <span class="brand-name">Product Catalog</span>
+        </div>
+
+        @* one click: the server remembers the choice in a cookie, so it stays the same on every page *@
+        <form asp-controller="Preferences" asp-action="ToggleSidebar" method="post" class="sidebar-toggle-form">
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <button type="submit" class="sidebar-toggle" title="@(collapsed ? "Open menu" : "Close menu")" aria-label="@(collapsed ? "Open menu" : "Close menu")">@Icons.PanelLeft</button>
+        </form>
     </div>
 
     <nav class="sidebar-nav" aria-label="Main">
         <div class="nav-section">Overview</div>
-        <a class="nav-link-item @(Active("Home"))" asp-controller="Home" asp-action="Index">@Icons.Home<span>Dashboard</span></a>
+        <a class="nav-link-item @(Active("Home"))" title="Dashboard" asp-controller="Home" asp-action="Index">@Icons.Home<span>Dashboard</span></a>
 
         <div class="nav-section">Catalog</div>
-        <a class="nav-link-item @(Active("Products"))" asp-controller="Products" asp-action="Index">@Icons.Package<span>Products</span></a>
-        <a class="nav-link-item @(Active("ProductGroups"))" asp-controller="ProductGroups" asp-action="Index">@Icons.Grid<span>Product Groups</span></a>
+        <a class="nav-link-item @(Active("Products"))" title="Products" asp-controller="Products" asp-action="Index">@Icons.Package<span>Products</span></a>
+        <a class="nav-link-item @(Active("ProductGroups"))" title="Product Groups" asp-controller="ProductGroups" asp-action="Index">@Icons.Grid<span>Product Groups</span></a>
 
         @if (isAdmin)
         {
             <div class="nav-section">Administration</div>
-            <a class="nav-link-item @(Active("Users"))" asp-controller="Users" asp-action="Index">@Icons.Users<span>Users</span></a>
-            <a class="nav-link-item @(Active("AuditLog"))" asp-controller="AuditLog" asp-action="Index">@Icons.Activity<span>Audit Log</span></a>
+            <a class="nav-link-item @(Active("Users"))" title="Users" asp-controller="Users" asp-action="Index">@Icons.Users<span>Users</span></a>
+            <a class="nav-link-item @(Active("AuditLog"))" title="Audit Log" asp-controller="AuditLog" asp-action="Index">@Icons.Activity<span>Audit Log</span></a>
         }
     </nav>
 
