@@ -21,7 +21,7 @@
 <partial name="_StatCards" model="Model.Stats" />
 
 <div class="panel">
-    <div class="panel-header">
+    <div class="panel-header search-left">
         <h2 class="panel-title">Users list</h2>
         <form method="get" asp-action="Index" class="search-form">
             <div class="search-box">
@@ -32,10 +32,7 @@
                 <option value="">All roles</option>
             </select>
             <button type="submit" class="btn btn-primary">Search</button>
-            @if (hasFilter)
-            {
-                <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
-            }
+            <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
         </form>
     </div>
 
@@ -59,7 +56,7 @@
                         <th>@Icons.Shield Role</th>
                         <th>@Icons.CheckCircle Status</th>
                         <th>@Icons.Calendar Created</th>
-                        <th class="text-end">Actions</th>
+                        <th class="center">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -87,7 +84,7 @@
                                 }
                             </td>
                             <td class="text-muted">@u.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</td>
-                            <td class="text-end">
+                            <td class="center">
                                 <div class="row-actions">
                                     <a asp-action="Edit" asp-route-id="@u.UserId" class="icon-btn" title="Edit" aria-label="Edit @u.Username">@Icons.Edit</a>
                                     @if (!u.IsCurrentUser)

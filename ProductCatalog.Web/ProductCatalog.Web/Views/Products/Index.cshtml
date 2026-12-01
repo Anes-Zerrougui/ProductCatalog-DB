@@ -95,7 +95,7 @@
 </div>
 
 <div class="panel">
-    <div class="panel-header">
+    <div class="panel-header search-left">
         <h2 class="panel-title">Products list</h2>
         <div class="search-form">
             <div class="search-box">
@@ -103,10 +103,7 @@
                 @Icons.Search
             </div>
             <button type="submit" form="productFilterForm" class="btn btn-primary">Search</button>
-            @if (anyFilter)
-            {
-                <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
-            }
+            <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
         </div>
     </div>
 
@@ -131,7 +128,7 @@
                         <th class="center"><a class="th-link" href="@(SortUrl("stock"))">@Icons.Layers Stock <span class="sort-mark">@Arrow("stock")</span></a></th>
                         <th><a class="th-link" href="@(SortUrl("status"))">@Icons.CheckCircle Status <span class="sort-mark">@Arrow("status")</span></a></th>
                         <th><a class="th-link" href="@(SortUrl("updated"))">@Icons.Clock Updated <span class="sort-mark">@Arrow("updated")</span></a></th>
-                        <th class="text-end">Actions</th>
+                        <th class="center">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -181,7 +178,7 @@
                             </td>
                             <td><span class="pill @PillClass(item.Status)">@item.Status</span></td>
                             <td class="text-muted">@item.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
-                            <td class="text-end">
+                            <td class="center">
                                 <div class="row-actions">
                                     <a asp-action="Details" asp-route-id="@item.ProductId" class="icon-btn" title="View" aria-label="View @item.ProductName">@Icons.Eye</a>
                                     @if (canEdit)

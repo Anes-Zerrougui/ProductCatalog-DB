@@ -204,7 +204,7 @@ code.sku { background: #f3f4f8; color: #3b4252; padding: .1rem .4rem; border-rad
 .pill-warn { background: var(--warn-soft); color: var(--warn); }
 .pill-accent { background: var(--accent-soft); color: var(--accent); }
 
-.row-actions { display: inline-flex; gap: .3rem; }
+.row-actions { display: inline-flex; justify-content: center; gap: .3rem; }
 .icon-btn {
   width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border); background: #fff; color: #4b5563;
   display: inline-flex; align-items: center; justify-content: center; text-decoration: none; padding: 0;
@@ -444,3 +444,7 @@ code.sku { background: #f3f4f8; color: #3b4252; padding: .1rem .4rem; border-rad
   .search-form { width: 100%; }
   .search-box { width: 100%; }
 }
+
+
+/* list panels: the search box and its buttons sit on the left, next to the title */
+.panel-header.search-left { justify-content: flex-start; gap: 1.75rem; }

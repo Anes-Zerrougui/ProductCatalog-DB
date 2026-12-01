@@ -90,7 +90,7 @@
                         <th class="num">@Icons.Dollar Price</th>
                         <th class="center">@Icons.Layers Stock</th>
                         <th>@Icons.CheckCircle Status</th>
-                        <th class="text-end">Actions</th>
+                        <th class="center">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -127,7 +127,7 @@
                                 }
                             </td>
                             <td><span class="pill @StatusPill(item.Status)">@item.Status</span></td>
-                            <td class="text-end">
+                            <td class="center">
                                 <div class="row-actions">
                                     <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId" class="icon-btn" title="View" aria-label="View @item.ProductName">@Icons.Eye</a>
                                 </div>

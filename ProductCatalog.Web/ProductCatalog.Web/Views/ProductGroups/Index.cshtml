@@ -18,7 +18,7 @@
 <partial name="_StatCards" model="Model.Stats" />
 
 <div class="panel">
-    <div class="panel-header">
+    <div class="panel-header search-left">
         <h2 class="panel-title">Groups list</h2>
         <form method="get" asp-action="Index" class="search-form">
             <div class="search-box">
@@ -26,10 +26,7 @@
                 @Icons.Search
             </div>
             <button type="submit" class="btn btn-primary">Search</button>
-            @if (hasSearch)
-            {
-                <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
-            }
+            <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
         </form>
     </div>
 
@@ -51,7 +48,7 @@
                         <th>Description</th>
                         <th class="center">@Icons.Package Products</th>
                         <th>@Icons.Clock Last updated</th>
-                        <th class="text-end">Actions</th>
+                        <th class="center">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -64,7 +61,7 @@
                                 <a asp-controller="Products" asp-action="Index" asp-route-groupId="@item.GroupId" class="pill pill-accent text-decoration-none" title="Show the products of this group">@item.ProductCount</a>
                             </td>
                             <td class="text-muted">@item.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
-                            <td class="text-end">
+                            <td class="center">
                                 <div class="row-actions">
                                     <a asp-action="Details" asp-route-id="@item.GroupId" class="icon-btn" title="View" aria-label="View @item.GroupName">@Icons.Eye</a>
                                     @if (isAdmin)
