@@ -95,15 +95,15 @@
 </div>
 
 <div class="panel">
-    <div class="panel-header search-left">
+    <div class="panel-header">
         <h2 class="panel-title">Products list</h2>
         <div class="search-form">
             <div class="search-box">
                 <input asp-for="Search" form="productFilterForm" class="form-control" placeholder="Search name, SKU or attribute…" aria-label="Search products" />
                 @Icons.Search
             </div>
-            <button type="submit" form="productFilterForm" class="btn btn-primary">Search</button>
-            <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+            <button type="submit" form="productFilterForm" class="btn btn-primary">@Icons.Search Search</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">@Icons.X Clear</a>
         </div>
     </div>
 

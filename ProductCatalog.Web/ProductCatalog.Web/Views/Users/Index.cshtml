@@ -21,7 +21,7 @@
 <partial name="_StatCards" model="Model.Stats" />
 
 <div class="panel">
-    <div class="panel-header search-left">
+    <div class="panel-header">
         <h2 class="panel-title">Users list</h2>
         <form method="get" asp-action="Index" class="search-form">
             <div class="search-box">
@@ -31,8 +31,8 @@
             <select asp-for="RoleId" asp-items="Model.Roles" class="form-select" style="width: auto;" aria-label="Role">
                 <option value="">All roles</option>
             </select>
-            <button type="submit" class="btn btn-primary">Search</button>
-            <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+            <button type="submit" class="btn btn-primary">@Icons.Search Search</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">@Icons.X Clear</a>
         </form>
     </div>
 

@@ -18,15 +18,15 @@
 <partial name="_StatCards" model="Model.Stats" />
 
 <div class="panel">
-    <div class="panel-header search-left">
+    <div class="panel-header">
         <h2 class="panel-title">Groups list</h2>
         <form method="get" asp-action="Index" class="search-form">
             <div class="search-box">
                 <input asp-for="Search" class="form-control" placeholder="Search name or description…" aria-label="Search groups" />
                 @Icons.Search
             </div>
-            <button type="submit" class="btn btn-primary">Search</button>
-            <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+            <button type="submit" class="btn btn-primary">@Icons.Search Search</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">@Icons.X Clear</a>
         </form>
     </div>
 
